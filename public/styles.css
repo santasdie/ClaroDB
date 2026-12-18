@@ -65,7 +65,7 @@ code {
   border-radius: 999px;
   background: var(--rojo);
   color: #fff;
-  display: grid;
+  display: inline-grid;
   place-items: center;
   font-weight: 800;
   font-size: 13px;
@@ -169,6 +169,81 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
 .subpanel { display: none; }
 .subpanel.activo { display: block; animation: fadeIn 0.16s ease-out; }
 
+/* ------------------------------------------------ tienda / tarjetas de productos */
+.filtros-tienda {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.filtros-tienda input[type="search"] {
+  width: 260px;
+  max-width: 100%;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.productos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 14px;
+}
+.producto-card {
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  padding: 15px;
+  background: #fafbfc;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.producto-card:hover {
+  border-color: #ffd0cc;
+  background: var(--blanco);
+  box-shadow: 0 6px 18px rgba(17, 24, 39, 0.06);
+  transform: translateY(-1px);
+}
+.producto-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.producto-marca {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--tenue);
+}
+.producto-card h3 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+.producto-specs {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--tinta-2);
+  min-height: 36px;
+}
+.producto-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.producto-precio {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--tinta);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ------------------------------------------------ cards y grids */
 .grid { display: grid; gap: 18px; margin-bottom: 18px; }
 .grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
@@ -184,7 +259,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
   min-width: 0;
 }
 .grid > .card { margin-bottom: 0; }
-.card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
 .card-h h2 { margin: 0; font-size: 15px; font-weight: 700; }
 .tag {
   font-family: ui-monospace, Consolas, monospace;
@@ -267,14 +342,24 @@ textarea { resize: vertical; }
   font: inherit; font-weight: 600; border-radius: 10px; padding: 9px 16px;
   cursor: pointer; border: 1px solid transparent;
 }
-.btn:disabled { opacity: 0.6; cursor: progress; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn-primario { background: var(--rojo); color: #fff; }
-.btn-primario:hover { background: var(--rojo-700); }
+.btn-primario:hover:not(:disabled) { background: var(--rojo-700); }
 .btn-borde { background: var(--blanco); color: var(--tinta); border-color: #d5d9e2; }
-.btn-borde:hover { border-color: var(--tinta-2); }
+.btn-borde:hover:not(:disabled) { border-color: var(--tinta-2); }
 .btn-sm { padding: 6px 12px; font-size: 12.5px; }
 .btn-link { background: none; border: 0; padding: 0; cursor: pointer; color: var(--rojo); font: 600 12.5px/1 inherit; }
 .btn-link:hover { text-decoration: underline; }
+
+/* ------------------------------------------------ comprobante */
+.comprobante { display: grid; gap: 14px; }
+.comprobante-h { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--linea); padding-bottom: 12px; }
+.comprobante-h h2 { margin: 0; font-size: 17px; }
+.comprobante-h small { color: var(--tenue); }
+.comprobante-body { display: grid; gap: 8px; font-size: 13.5px; }
+.comp-fila { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.comp-fila strong { text-align: right; }
+.comp-total { border-top: 1px dashed #cbd5e1; margin-top: 6px; padding-top: 10px; font-size: 16px; color: var(--rojo-700); }
 
 /* ------------------------------------------------ pruebas y modales */
 .pruebas { display: grid; gap: 10px; }
@@ -321,5 +406,16 @@ dialog h2 { margin: 0 0 8px; font-size: 17px; }
   .roles { width: 100%; justify-content: space-between; }
   .rol { flex: 1; text-align: center; padding: 7px 8px; }
   .fila-2 { grid-template-columns: 1fr; }
+  .filtros-tienda input[type="search"] { width: 100%; }
   .prueba { flex-direction: column; align-items: flex-start; }
+}
+
+@media print {
+  .no-print, main { display: none !important; }
+  dialog#dlg-comprobante[open] {
+    position: static;
+    box-shadow: none;
+    width: 100%;
+    max-width: 100%;
+  }
 }

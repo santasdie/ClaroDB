@@ -1,0 +1,23 @@
+{
+  "name": "clarobd-web",
+  "version": "2.0.0",
+  "description": "Interfaz web de ClaroBD (Proyecto Final Base de Datos II) con Node.js + Express + SQL Server",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "init-db": "node scripts/init-db.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "express": "^4.22.3",
+    "mssql": "^11.0.3"
+  },
+  "optionalDependencies": {
+    "msnodesqlv8": "^6.3.1"
+  }
+}

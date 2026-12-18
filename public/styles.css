@@ -1,3 +1,4 @@
+
 :root {
   --rojo: #da291c;
   --rojo-700: #b31e13;
@@ -28,6 +29,7 @@ body {
   font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+body.ocultar-tecnico .tec-only { display: none !important; }
 code {
   font-family: ui-monospace, Consolas, monospace;
   font-size: 0.88em;
@@ -36,12 +38,12 @@ code {
   border-radius: 6px;
 }
 
-/* ------------------------------------------------ topbar minimalista */
+/* ------------------------------------------------ topbar */
 .topbar {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--linea);
 }
@@ -52,9 +54,10 @@ code {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
 }
+.topbar-acciones { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .marca { display: flex; align-items: center; gap: 12px; }
 .logo {
   height: 36px;
@@ -66,7 +69,6 @@ code {
   place-items: center;
   font-weight: 800;
   font-size: 13px;
-  letter-spacing: 0.2px;
 }
 .marca strong { display: block; font-size: 16px; line-height: 1.2; letter-spacing: -0.2px; }
 .marca small { color: var(--tenue); font-size: 12px; }
@@ -83,7 +85,7 @@ code {
   background: transparent;
   border: 0;
   border-radius: 999px;
-  padding: 7px 16px;
+  padding: 7px 15px;
   cursor: pointer;
   color: var(--tinta-2);
   font: 600 13px/1 inherit;
@@ -126,19 +128,33 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
   margin-bottom: 18px;
   box-shadow: var(--sombra);
 }
-.cli-perfil { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+.cli-perfil { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.pill-cuenta {
+  background: var(--rojo-50);
+  color: var(--rojo-700);
+  font-weight: 700;
+  font-size: 12.5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+}
 .campo-inline { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 13px; color: var(--tinta-2); }
-.campo-inline select { width: auto; min-width: 230px; padding: 7px 10px; }
-.ficha { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--tinta-2); font-size: 13px; }
+.campo-inline select { width: auto; min-width: 220px; padding: 7px 10px; }
+.ficha { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--tinta-2); font-size: 13px; }
 .ficha b { color: var(--tinta); }
 
-/* ------------------------------------------------ subtabs del cliente */
-.subtabs {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 18px;
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tinta-2);
+  cursor: pointer;
 }
+.toggle-chip input { width: auto; margin: 0; accent-color: var(--rojo); }
+
+/* ------------------------------------------------ subtabs */
+.subtabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
 .subtab {
   border: 1px solid var(--linea);
   background: var(--blanco);
@@ -147,14 +163,9 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
   padding: 8px 16px;
   font: 600 13px/1 inherit;
   cursor: pointer;
-  transition: all 0.15s;
 }
 .subtab:hover { border-color: #d1d5db; color: var(--tinta); }
-.subtab.activo {
-  background: var(--rojo);
-  border-color: var(--rojo);
-  color: #fff;
-}
+.subtab.activo { background: var(--rojo); border-color: var(--rojo); color: #fff; }
 .subpanel { display: none; }
 .subpanel.activo { display: block; animation: fadeIn 0.16s ease-out; }
 
@@ -173,15 +184,8 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
   min-width: 0;
 }
 .grid > .card { margin-bottom: 0; }
-.card-h {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-.card-h h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.15px; }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.card-h h2 { margin: 0; font-size: 15px; font-weight: 700; }
 .tag {
   font-family: ui-monospace, Consolas, monospace;
   font-size: 11px;
@@ -191,7 +195,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
   padding: 3px 10px;
 }
 
-/* ------------------------------------------------ KPIs */
+/* ------------------------------------------------ KPIs y conexión */
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 18px; }
 .kpis-4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .kpi {
@@ -201,19 +205,11 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
   padding: 16px 18px;
   box-shadow: var(--sombra);
 }
-.kpi span { display: block; color: var(--tenue); font-size: 12px; font-weight: 500; }
-.kpi strong { display: block; font-size: 24px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; letter-spacing: -0.4px; }
+.kpi span { display: block; color: var(--tenue); font-size: 12px; }
+.kpi strong { display: block; font-size: 24px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .kpi small { display: block; color: var(--tenue); font-size: 12px; margin-top: 2px; }
 
-/* ------------------------------------------------ conexión (solo supervisor) */
-.conexion {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--tinta-2);
-}
+.conexion { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--tinta-2); }
 .conexion .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--tenue); }
 .conexion.ok .punto { background: #16a34a; box-shadow: 0 0 0 4px #dcfce7; }
 .conexion.demo .punto { background: #d97706; box-shadow: 0 0 0 4px #fef3c7; }
@@ -228,7 +224,7 @@ tbody tr:last-child td { border-bottom: 0; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 td.vacio { color: var(--tenue); text-align: center; padding: 24px; }
 td .sub { display: block; color: var(--tenue); font-size: 12px; }
-.celda-acciones { display: flex; gap: 6px; align-items: center; }
+.celda-acciones { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .celda-acciones input { width: 72px; padding: 6px 8px; }
 .celda-acciones select { width: auto; min-width: 130px; padding: 6px 8px; }
 .desc { max-width: 280px; }
@@ -242,6 +238,7 @@ td .sub { display: block; color: var(--tenue); font-size: 12px; }
 
 /* ------------------------------------------------ formularios y botones */
 .form { display: grid; gap: 12px; }
+.form[hidden] { display: none; }
 .form label { display: grid; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--tinta-2); }
 .fila-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 input, select, textarea {
@@ -252,7 +249,6 @@ input, select, textarea {
   border: 1px solid #d5d9e2;
   border-radius: 10px;
   padding: 9px 12px;
-  transition: border-color 0.15s, box-shadow 0.15s;
 }
 input:focus, select:focus, textarea:focus {
   outline: none;
@@ -269,7 +265,7 @@ textarea { resize: vertical; }
 
 .btn {
   font: inherit; font-weight: 600; border-radius: 10px; padding: 9px 16px;
-  cursor: pointer; border: 1px solid transparent; transition: background 0.15s, border-color 0.15s;
+  cursor: pointer; border: 1px solid transparent;
 }
 .btn:disabled { opacity: 0.6; cursor: progress; }
 .btn-primario { background: var(--rojo); color: #fff; }
@@ -277,13 +273,10 @@ textarea { resize: vertical; }
 .btn-borde { background: var(--blanco); color: var(--tinta); border-color: #d5d9e2; }
 .btn-borde:hover { border-color: var(--tinta-2); }
 .btn-sm { padding: 6px 12px; font-size: 12.5px; }
-.btn-link {
-  background: none; border: 0; padding: 0; cursor: pointer;
-  color: var(--rojo); font: 600 12.5px/1 inherit;
-}
+.btn-link { background: none; border: 0; padding: 0; cursor: pointer; color: var(--rojo); font: 600 12.5px/1 inherit; }
 .btn-link:hover { text-decoration: underline; }
 
-/* ------------------------------------------------ pruebas seguridad */
+/* ------------------------------------------------ pruebas y modales */
 .pruebas { display: grid; gap: 10px; }
 .prueba {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
@@ -298,15 +291,18 @@ textarea { resize: vertical; }
 .resultado .ok { color: #86efac; }
 .resultado .mal { color: #fca5a5; }
 
-/* ------------------------------------------------ modal y toast */
 dialog {
   border: 0; border-radius: 16px; padding: 24px;
-  width: min(440px, calc(100% - 32px));
+  width: min(460px, calc(100% - 32px));
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
 }
 dialog::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(3px); }
-dialog h2 { margin: 0 0 4px; font-size: 17px; }
+dialog h2 { margin: 0 0 8px; font-size: 17px; }
 .acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+.auth-tabs { display: flex; gap: 6px; margin-bottom: 14px; background: var(--gris-bg); padding: 4px; border-radius: 10px; }
+.auth-tab { flex: 1; border: 0; background: transparent; padding: 8px; border-radius: 8px; font: 600 13px/1 inherit; cursor: pointer; color: var(--tinta-2); }
+.auth-tab.activo { background: var(--blanco); color: var(--rojo); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
 
 #toast {
   position: fixed; right: 20px; bottom: 20px; max-width: min(420px, calc(100% - 40px));
@@ -320,11 +316,10 @@ dialog h2 { margin: 0 0 4px; font-size: 17px; }
 
 .pie { text-align: center; color: var(--tenue); font-size: 12px; padding: 12px 16px 36px; }
 
-@media (max-width: 680px) {
+@media (max-width: 720px) {
   .topbar-inner { padding: 10px 14px; }
   .roles { width: 100%; justify-content: space-between; }
-  .rol { flex: 1; text-align: center; padding: 7px 10px; }
+  .rol { flex: 1; text-align: center; padding: 7px 8px; }
   .fila-2 { grid-template-columns: 1fr; }
-  .campo-inline select { min-width: 0; width: 100%; }
   .prueba { flex-direction: column; align-items: flex-start; }
 }

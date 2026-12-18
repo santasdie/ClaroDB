@@ -214,59 +214,76 @@ app.get('/api/clientes/:id', (req, res) => {
   });
 });
 
-app.post('/api/clientes', (req, res) => {
-  const { dni, nombres, numeroCelular, correo } = req.body || {};
-  if (!/^\d{8}$/.test(String(dni || ''))) {
-    return res.status(400).json({ error: 'El DNI debe tener 8 números.' });
-  }
-  if (!/^9\d{8}$/.test(String(numeroCelular || ''))) {
-    return res.status(400).json({ error: 'El celular debe tener 9 números y empezar en 9.' });
-  }
-  if (!String(nombres || '').trim()) {
-    return res.status(400).json({ error: 'Ingresa los nombres del cliente.' });
-  }
-  if (db.clientes.some((c) => c.Dni === String(dni))) {
-    return res.status(409).json({ error: 'Ya existe un cliente con ese DNI.' });
-  }
+app.post('/api/clientes', (req, res, next) => {
+  try {
+    const { dni, nombres, numeroCelular, correo } = req.body || {};
+    const dniLimpio = String(dni ?? '').trim();
+    const celLimpio = String(numeroCelular ?? '').trim();
+    const nombreLimpio = String(nombres ?? '').trim();
+    const correoLimpio = String(correo ?? '').trim();
 
-  const IdCliente = nextId(db.clientes, 'IdCliente');
-  const nuevo = {
-    IdCliente,
-    Dni: String(dni),
-    Nombres: String(nombres).trim(),
-    NumeroCelular: String(numeroCelular),
-    Correo: String(correo || '').trim()
-  };
-  db.clientes.push(nuevo);
-  res.status(201).json({ IdCliente, cliente: nuevo });
+    if (!/^\d{8}$/.test(dniLimpio)) {
+      return res.status(400).json({ error: 'El DNI debe tener 8 números.' });
+    }
+    if (!/^9\d{8}$/.test(celLimpio)) {
+      return res.status(400).json({ error: 'El celular debe tener 9 números y empezar en 9.' });
+    }
+    if (!nombreLimpio) {
+      return res.status(400).json({ error: 'Ingresa los nombres del cliente.' });
+    }
+    if (db.clientes.some((c) => c.Dni === dniLimpio)) {
+      return res.status(409).json({ error: 'Ya existe un cliente con ese DNI.' });
+    }
+
+    const IdCliente = nextId(db.clientes, 'IdCliente');
+    const nuevo = {
+      IdCliente,
+      Dni: dniLimpio,
+      Nombres: nombreLimpio,
+      NumeroCelular: celLimpio,
+      Correo: correoLimpio
+    };
+    db.clientes.push(nuevo);
+    return res.status(201).json({ IdCliente, cliente: nuevo });
+  } catch (err) {
+    return next(err);
+  }
 });
 
-app.post('/api/equipos', (req, res) => {
-  const { marca, modelo, precio, stock, descripcion } = req.body || {};
-  if (!marca || !modelo || !(Number(precio) > 0)) {
-    return res.status(400).json({ error: 'Datos del equipo inválidos.' });
+app.post('/api/equipos', (req, res, next) => {
+  try {
+    const { marca, modelo, precio, stock, descripcion } = req.body || {};
+    if (!marca || !modelo || !(Number(precio) > 0)) {
+      return res.status(400).json({ error: 'Datos del equipo inválidos.' });
+    }
+    const IdEquipo = nextId(db.equipos, 'IdEquipo');
+    const nuevo = {
+      IdEquipo,
+      Marca: String(marca).trim(),
+      Modelo: String(modelo).trim(),
+      Precio: Number(precio),
+      Stock: Math.max(0, parseInt(stock, 10) || 0),
+      Descripcion:
+        String(descripcion || '').trim() || '5G · Equipo liberado · Garantía Claro 12 meses'
+    };
+    db.equipos.push(nuevo);
+    return res.status(201).json({ IdEquipo, equipo: nuevo });
+  } catch (err) {
+    return next(err);
   }
-  const IdEquipo = nextId(db.equipos, 'IdEquipo');
-  const nuevo = {
-    IdEquipo,
-    Marca: String(marca).trim(),
-    Modelo: String(modelo).trim(),
-    Precio: Number(precio),
-    Stock: Math.max(0, parseInt(stock, 10) || 0),
-    Descripcion:
-      String(descripcion || '').trim() || '5G · Equipo liberado · Garantía Claro 12 meses'
-  };
-  db.equipos.push(nuevo);
-  res.status(201).json({ IdEquipo, equipo: nuevo });
 });
 
-app.post('/api/equipos/:id/stock', (req, res) => {
-  const eq = db.equipos.find((e) => e.IdEquipo === Number(req.params.id));
-  if (!eq) return res.status(404).json({ error: 'Equipo no encontrado' });
-  const cant = parseInt(req.body?.cantidad, 10);
-  if (!(cant >= 1)) return res.status(400).json({ error: 'Cantidad inválida' });
-  eq.Stock += cant;
-  res.json({ IdEquipo: eq.IdEquipo, Stock: eq.Stock });
+app.post('/api/equipos/:id/stock', (req, res, next) => {
+  try {
+    const eq = db.equipos.find((e) => e.IdEquipo === Number(req.params.id));
+    if (!eq) return res.status(404).json({ error: 'Equipo no encontrado' });
+    const cant = parseInt(req.body?.cantidad, 10);
+    if (!(cant >= 1)) return res.status(400).json({ error: 'Cantidad inválida' });
+    eq.Stock += cant;
+    return res.json({ IdEquipo: eq.IdEquipo, Stock: eq.Stock });
+  } catch (err) {
+    return next(err);
+  }
 });
 
 app.get('/api/ventas', (_req, res) => res.json(db.ventas));
@@ -274,119 +291,131 @@ app.get('/api/ventas/siguiente-factura', (_req, res) =>
   res.json({ numeroFactura: fmtFactura(db.seqFactura) })
 );
 
-app.post('/api/ventas', (req, res) => {
-  const { idCliente, idEmpleado, idEquipo, idPlan, idPromocion, numeroFactura } = req.body || {};
-  const cli = db.clientes.find((c) => c.IdCliente === Number(idCliente));
-  const emp = db.empleados.find((e) => e.IdEmpleado === Number(idEmpleado)) || db.empleados[0];
-  if (!cli) return res.status(400).json({ error: 'Cliente inválido' });
+app.post('/api/ventas', (req, res, next) => {
+  try {
+    const { idCliente, idEmpleado, idEquipo, idPlan, idPromocion, numeroFactura } = req.body || {};
+    const cli = db.clientes.find((c) => c.IdCliente === Number(idCliente));
+    const emp = db.empleados.find((e) => e.IdEmpleado === Number(idEmpleado)) || db.empleados[0];
+    if (!cli) return res.status(400).json({ error: 'Cliente inválido' });
 
-  const eq = idEquipo ? db.equipos.find((e) => e.IdEquipo === Number(idEquipo)) : null;
-  if (eq && eq.Stock <= 0) return res.status(400).json({ error: 'Equipo sin stock disponible' });
+    const eq = idEquipo ? db.equipos.find((e) => e.IdEquipo === Number(idEquipo)) : null;
+    if (eq && eq.Stock <= 0) return res.status(400).json({ error: 'Equipo sin stock disponible' });
 
-  const pl = idPlan ? db.planes.find((p) => p.IdPlan === Number(idPlan)) : null;
-  const pr = idPromocion ? db.promociones.find((p) => p.IdPromocion === Number(idPromocion)) : null;
-  if (!eq && !pl) return res.status(400).json({ error: 'Selecciona al menos un equipo o un plan.' });
+    const pl = idPlan ? db.planes.find((p) => p.IdPlan === Number(idPlan)) : null;
+    const pr = idPromocion ? db.promociones.find((p) => p.IdPromocion === Number(idPromocion)) : null;
+    if (!eq && !pl) return res.status(400).json({ error: 'Selecciona al menos un equipo o un plan.' });
 
-  const precioPlan = pl
-    ? Math.round(pl.PrecioPlan * (1 - (pr ? pr.Descuento : 0) / 100) * 100) / 100
-    : 0;
-  const Total = Math.round(((eq ? eq.Precio : 0) + precioPlan) * 100) / 100;
-  if (eq) eq.Stock -= 1;
+    const precioPlan = pl
+      ? Math.round(pl.PrecioPlan * (1 - (pr ? pr.Descuento : 0) / 100) * 100) / 100
+      : 0;
+    const Total = Math.round(((eq ? eq.Precio : 0) + precioPlan) * 100) / 100;
+    if (eq) eq.Stock -= 1;
 
-  const IdVenta = nextId(db.ventas, 'IdVenta');
-  const numFac = String(numeroFactura || fmtFactura(db.seqFactura++)).trim();
-  db.seqFactura += 1;
+    const IdVenta = nextId(db.ventas, 'IdVenta');
+    const numFac = String(numeroFactura || fmtFactura(db.seqFactura++)).trim();
+    db.seqFactura += 1;
 
-  const ahora = new Date().toISOString();
-  const venta = {
-    IdVenta,
-    IdCliente: cli.IdCliente,
-    IdEmpleado: emp.IdEmpleado,
-    IdEquipo: eq ? eq.IdEquipo : null,
-    IdPlan: pl ? pl.IdPlan : null,
-    FechaVenta: ahora,
-    Cliente: cli.Nombres,
-    Equipo: eq ? `${eq.Marca} ${eq.Modelo}` : '—',
-    PlanNombre: pl ? pl.NombrePlan : '—',
-    Asesor: emp.NombreCompleto,
-    Tienda: emp.NombreTienda,
-    NumeroFactura: numFac,
-    EstadoPago: 'PENDIENTE',
-    TotalVenta: Total,
-    Estado: 'COMPLETADA'
-  };
-  db.ventas.unshift(venta);
-
-  db.facturas.unshift({
-    IdFactura: nextId(db.facturas, 'IdFactura'),
-    IdCliente: cli.IdCliente,
-    NumeroFactura: numFac,
-    Origen: `Venta #${IdVenta}`,
-    FechaEmision: ahora,
-    MontoTotal: Total,
-    Saldo: Total,
-    EstadoPago: 'PENDIENTE'
-  });
-
-  if (pl) {
-    db.contratos.unshift({
-      IdContrato: nextId(db.contratos, 'IdContrato'),
+    const ahora = new Date().toISOString();
+    const venta = {
+      IdVenta,
       IdCliente: cli.IdCliente,
-      NombrePlan: pl.NombrePlan,
-      NombrePromocion: pr ? pr.NombrePromocion : '-',
-      FechaInicio: ahora,
-      PrecioMensual: precioPlan,
-      Estado: 'ACTIVO'
+      IdEmpleado: emp.IdEmpleado,
+      IdEquipo: eq ? eq.IdEquipo : null,
+      IdPlan: pl ? pl.IdPlan : null,
+      FechaVenta: ahora,
+      Cliente: cli.Nombres,
+      Equipo: eq ? `${eq.Marca} ${eq.Modelo}` : '—',
+      PlanNombre: pl ? pl.NombrePlan : '—',
+      Asesor: emp.NombreCompleto,
+      Tienda: emp.NombreTienda,
+      NumeroFactura: numFac,
+      EstadoPago: 'PENDIENTE',
+      TotalVenta: Total,
+      Estado: 'COMPLETADA'
+    };
+    db.ventas.unshift(venta);
+
+    db.facturas.unshift({
+      IdFactura: nextId(db.facturas, 'IdFactura'),
+      IdCliente: cli.IdCliente,
+      NumeroFactura: numFac,
+      Origen: `Venta #${IdVenta}`,
+      FechaEmision: ahora,
+      MontoTotal: Total,
+      Saldo: Total,
+      EstadoPago: 'PENDIENTE'
     });
-  }
 
-  res.status(201).json({ IdVenta, Total, NumeroFactura: numFac });
+    if (pl) {
+      db.contratos.unshift({
+        IdContrato: nextId(db.contratos, 'IdContrato'),
+        IdCliente: cli.IdCliente,
+        NombrePlan: pl.NombrePlan,
+        NombrePromocion: pr ? pr.NombrePromocion : '-',
+        FechaInicio: ahora,
+        PrecioMensual: precioPlan,
+        Estado: 'ACTIVO'
+      });
+    }
+
+    return res.status(201).json({ IdVenta, Total, NumeroFactura: numFac });
+  } catch (err) {
+    return next(err);
+  }
 });
 
-app.post('/api/pagos', (req, res) => {
-  const { idFactura, monto } = req.body || {};
-  const fac = db.facturas.find((f) => f.IdFactura === Number(idFactura));
-  if (!fac) return res.status(404).json({ error: 'Factura no encontrada' });
-  const pago = Number(monto);
-  if (!(pago > 0) || pago > fac.Saldo + 0.01) {
-    return res.status(400).json({ error: 'Monto inválido para el saldo pendiente.' });
-  }
+app.post('/api/pagos', (req, res, next) => {
+  try {
+    const { idFactura, monto } = req.body || {};
+    const fac = db.facturas.find((f) => f.IdFactura === Number(idFactura));
+    if (!fac) return res.status(404).json({ error: 'Factura no encontrada' });
+    const pago = Number(monto);
+    if (!(pago > 0) || pago > fac.Saldo + 0.01) {
+      return res.status(400).json({ error: 'Monto inválido para el saldo pendiente.' });
+    }
 
-  fac.Saldo = Math.max(0, Math.round((fac.Saldo - pago) * 100) / 100);
-  if (fac.Saldo === 0) fac.EstadoPago = 'PAGADA';
-  const v = db.ventas.find((x) => x.NumeroFactura === fac.NumeroFactura);
-  if (v) v.EstadoPago = fac.EstadoPago;
-  res.json({ ok: true, Saldo: fac.Saldo, EstadoPago: fac.EstadoPago });
+    fac.Saldo = Math.max(0, Math.round((fac.Saldo - pago) * 100) / 100);
+    if (fac.Saldo === 0) fac.EstadoPago = 'PAGADA';
+    const v = db.ventas.find((x) => x.NumeroFactura === fac.NumeroFactura);
+    if (v) v.EstadoPago = fac.EstadoPago;
+    return res.json({ ok: true, Saldo: fac.Saldo, EstadoPago: fac.EstadoPago });
+  } catch (err) {
+    return next(err);
+  }
 });
 
-app.post('/api/reclamos', (req, res) => {
-  const { idCliente, motivo, descripcion } = req.body || {};
-  const cli = db.clientes.find((c) => c.IdCliente === Number(idCliente));
-  if (!cli) return res.status(400).json({ error: 'Cliente inválido' });
-  const tec = db.tecnicos[0];
-  const IdReclamo = nextId(db.reclamos, 'IdReclamo');
-  const ahora = new Date().toISOString();
-  const rec = {
-    IdReclamo,
-    IdCliente: cli.IdCliente,
-    IdTecnico: tec.IdTecnico,
-    FechaReclamo: ahora,
-    Motivo: String(motivo || 'Otro'),
-    Descripcion: String(descripcion || '').trim(),
-    Tecnico: tec.Nombre,
-    Cliente: cli.Nombres,
-    Estado: 'ABIERTO'
-  };
-  db.reclamos.unshift(rec);
-  db.auditoria.unshift({
-    IdAuditoria: nextId(db.auditoria, 'IdAuditoria'),
-    IdReclamo,
-    EstadoNuevo: 'ABIERTO',
-    IdTecnicoNuevo: tec.IdTecnico,
-    UsuarioSQL: 'app_cliente',
-    FechaCambio: ahora
-  });
-  res.status(201).json(rec);
+app.post('/api/reclamos', (req, res, next) => {
+  try {
+    const { idCliente, motivo, descripcion } = req.body || {};
+    const cli = db.clientes.find((c) => c.IdCliente === Number(idCliente));
+    if (!cli) return res.status(400).json({ error: 'Cliente inválido' });
+    const tec = db.tecnicos[0];
+    const IdReclamo = nextId(db.reclamos, 'IdReclamo');
+    const ahora = new Date().toISOString();
+    const rec = {
+      IdReclamo,
+      IdCliente: cli.IdCliente,
+      IdTecnico: tec.IdTecnico,
+      FechaReclamo: ahora,
+      Motivo: String(motivo || 'Otro'),
+      Descripcion: String(descripcion || '').trim(),
+      Tecnico: tec.Nombre,
+      Cliente: cli.Nombres,
+      Estado: 'ABIERTO'
+    };
+    db.reclamos.unshift(rec);
+    db.auditoria.unshift({
+      IdAuditoria: nextId(db.auditoria, 'IdAuditoria'),
+      IdReclamo,
+      EstadoNuevo: 'ABIERTO',
+      IdTecnicoNuevo: tec.IdTecnico,
+      UsuarioSQL: 'app_cliente',
+      FechaCambio: ahora
+    });
+    return res.status(201).json(rec);
+  } catch (err) {
+    return next(err);
+  }
 });
 
 app.get('/api/soporte/:idTecnico/reclamos', (req, res) => {
@@ -397,19 +426,23 @@ app.get('/api/soporte/:idTecnico/reclamos', (req, res) => {
   });
 });
 
-app.post('/api/soporte/reclamos/:id/estado', (req, res) => {
-  const rec = db.reclamos.find((r) => r.IdReclamo === Number(req.params.id));
-  if (!rec) return res.status(404).json({ error: 'Reclamo no encontrado' });
-  rec.Estado = String(req.body?.estado || rec.Estado);
-  db.auditoria.unshift({
-    IdAuditoria: nextId(db.auditoria, 'IdAuditoria'),
-    IdReclamo: rec.IdReclamo,
-    EstadoNuevo: rec.Estado,
-    IdTecnicoNuevo: Number(req.body?.idTecnico || rec.IdTecnico),
-    UsuarioSQL: 'usr_soporte',
-    FechaCambio: new Date().toISOString()
-  });
-  res.json({ ok: true, reclamo: rec });
+app.post('/api/soporte/reclamos/:id/estado', (req, res, next) => {
+  try {
+    const rec = db.reclamos.find((r) => r.IdReclamo === Number(req.params.id));
+    if (!rec) return res.status(404).json({ error: 'Reclamo no encontrado' });
+    rec.Estado = String(req.body?.estado || rec.Estado);
+    db.auditoria.unshift({
+      IdAuditoria: nextId(db.auditoria, 'IdAuditoria'),
+      IdReclamo: rec.IdReclamo,
+      EstadoNuevo: rec.Estado,
+      IdTecnicoNuevo: Number(req.body?.idTecnico || rec.IdTecnico),
+      UsuarioSQL: 'usr_soporte',
+      FechaCambio: new Date().toISOString()
+    });
+    return res.json({ ok: true, reclamo: rec });
+  } catch (err) {
+    return next(err);
+  }
 });
 
 app.get('/api/supervisor', (_req, res) => {
@@ -448,6 +481,20 @@ app.post('/api/demo/reiniciar', (_req, res) => {
 // Fallback SPA (Express 4)
 app.get('*', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// Manejador global de errores y procesos
+app.use((err, _req, res, _next) => {
+  console.error('Error en ruta:', err);
+  res.status(500).json({ error: 'Error interno del servidor', detalle: err.message });
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('uncaughtException:', err);
+});
+
+process.on('unhandledRejection', (err) => {
+  console.error('unhandledRejection:', err);
 });
 
 app.listen(PORT, '0.0.0.0', () => {

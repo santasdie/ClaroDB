@@ -3,174 +3,191 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClaroBD · Gestión comercial y atención</title>
-  <meta name="description" content="Interfaz web de ClaroBD - Proyecto Final Base de Datos II" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23da291c'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='17' fill='white' text-anchor='middle'%3EDB%3C/text%3E%3C/svg%3E" />
+  <title>Claro · Portal de gestión</title>
+  <meta name="description" content="Portal comercial y atención al cliente ClaroBD" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23da291c'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='800' font-size='14' fill='white' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
 
 <header class="topbar">
-  <div class="marca">
-    <span class="logo" aria-hidden="true">DB</span>
-    <div>
-      <strong>ClaroBD</strong>
-      <small>Gestión comercial y atención al cliente</small>
+  <div class="topbar-inner">
+    <div class="marca">
+      <span class="logo" aria-hidden="true">Claro</span>
+      <div>
+        <strong>ClaroBD</strong>
+        <small>Portal comercial y atención</small>
+      </div>
     </div>
-  </div>
-  <div id="conexion" class="conexion" title="Estado de la conexión">
-    <span class="punto"></span><span class="txt">Conectando…</span>
+
+    <nav class="roles" aria-label="Cambiar vista">
+      <button class="rol activo" data-rol="cliente">Cliente</button>
+      <button class="rol" data-rol="ventas">Ventas</button>
+      <button class="rol" data-rol="soporte">Soporte</button>
+      <button class="rol" data-rol="supervisor">Supervisor</button>
+    </nav>
   </div>
 </header>
 
-<nav class="roles" aria-label="Paneles por rol">
-  <button class="rol activo" data-rol="cliente">
-    <span class="rol-nombre">Cliente · Pedidos y pagos</span>
-    <span class="rol-bd">dbo · consultas y pagos</span>
-  </button>
-  <button class="rol" data-rol="ventas">
-    <span class="rol-nombre">Trabajador · Ventas y stock</span>
-    <span class="rol-bd">usr_ventas_demo · rol_ventas</span>
-  </button>
-  <button class="rol" data-rol="soporte">
-    <span class="rol-nombre">Soporte · Reclamos</span>
-    <span class="rol-bd">tec_N · rol_soporte + RLS</span>
-  </button>
-  <button class="rol" data-rol="supervisor">
-    <span class="rol-nombre">Supervisor · Control total</span>
-    <span class="rol-bd">dbo · catálogo y auditoría</span>
-  </button>
-</nav>
-
-<div id="aviso-demo" class="aviso" hidden>
-  <div>
-    <strong>Modo demo.</strong> No hay SQL Server configurado: se muestran datos de ejemplo en memoria con las mismas reglas
-    de los procedimientos y triggers. Los cambios se borran al reiniciar el servidor.
-  </div>
-  <button id="btn-reiniciar-demo" class="btn btn-borde btn-sm" type="button">Restaurar datos</button>
-</div>
 <div id="aviso-error" class="aviso aviso-error" hidden></div>
 
 <main>
   <!-- =============================== CLIENTE =============================== -->
   <section id="panel-cliente" class="panel activo">
-    <div class="barra">
-      <label class="campo-inline">
-        <span>Ver como cliente</span>
-        <select id="cli-selector"></select>
-      </label>
-      <div id="cli-ficha" class="ficha"></div>
-      <div class="celda-acciones" style="margin-left:auto;">
-        <button id="btn-abrir-pedido" class="btn btn-primario btn-sm" type="button">Hacer pedido</button>
+    <div class="barra-cliente">
+      <div class="cli-perfil">
+        <label class="campo-inline">
+          <span>Cuenta</span>
+          <select id="cli-selector"></select>
+        </label>
+        <div id="cli-ficha" class="ficha"></div>
+      </div>
+      <button id="btn-abrir-pedido" class="btn btn-primario" type="button">+ Nuevo pedido</button>
+    </div>
+
+    <div class="subtabs" role="tablist" aria-label="Secciones del cliente">
+      <button class="subtab activo" type="button" data-sub="resumen">Resumen</button>
+      <button class="subtab" type="button" data-sub="facturas">Facturas y planes</button>
+      <button class="subtab" type="button" data-sub="catalogo">Pedidos y catálogo</button>
+      <button class="subtab" type="button" data-sub="reclamos">Reclamos</button>
+    </div>
+
+    <!-- Subtab: Resumen -->
+    <div class="subpanel activo" data-sub-panel="resumen">
+      <div id="cli-kpis" class="kpis kpis-4"></div>
+
+      <div class="grid grid-2">
+        <article class="card">
+          <header class="card-h">
+            <h2>Facturas recientes</h2>
+            <button class="btn-link" type="button" data-ir-sub="facturas">Ver todas</button>
+          </header>
+          <div class="tabla-wrap">
+            <table>
+              <thead><tr><th>Factura</th><th class="num">Saldo</th><th>Estado</th><th></th></tr></thead>
+              <tbody id="cli-facturas-resumen"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card">
+          <header class="card-h">
+            <h2>Mis planes activos</h2>
+            <button class="btn-link" type="button" data-ir-sub="facturas">Detalles</button>
+          </header>
+          <div class="tabla-wrap">
+            <table>
+              <thead><tr><th>Plan</th><th class="num">Mensual</th><th>Estado</th></tr></thead>
+              <tbody id="cli-contratos-resumen"></tbody>
+            </table>
+          </div>
+        </article>
       </div>
     </div>
 
-    <div class="grid grid-2">
-      <article class="card">
-        <header class="card-h">
-          <h2>Mis facturas</h2>
-          <span class="tag">fn_SaldoPendienteFactura</span>
-        </header>
-        <div class="tabla-wrap">
-          <table>
-            <thead><tr><th>Número</th><th>Origen</th><th class="num">Monto</th><th class="num">Saldo</th><th>Estado</th><th></th></tr></thead>
-            <tbody id="cli-facturas"></tbody>
-          </table>
-        </div>
-      </article>
+    <!-- Subtab: Facturas y planes -->
+    <div class="subpanel" data-sub-panel="facturas">
+      <div class="grid grid-2">
+        <article class="card">
+          <header class="card-h"><h2>Mis facturas</h2></header>
+          <div class="tabla-wrap">
+            <table>
+              <thead><tr><th>Número</th><th>Origen</th><th class="num">Monto</th><th class="num">Saldo</th><th>Estado</th><th></th></tr></thead>
+              <tbody id="cli-facturas"></tbody>
+            </table>
+          </div>
+        </article>
 
-      <article class="card">
-        <header class="card-h">
-          <h2>Mis planes contratados</h2>
-          <span class="tag">fn_CalcularPrecioConPromocion</span>
-        </header>
-        <div class="tabla-wrap">
-          <table>
-            <thead><tr><th>#</th><th>Plan</th><th>Promoción</th><th>Inicio</th><th class="num">Mensual</th><th>Estado</th></tr></thead>
-            <tbody id="cli-contratos"></tbody>
-          </table>
-        </div>
-      </article>
-    </div>
-
-    <article class="card">
-      <header class="card-h">
-        <h2>Mis compras y pedidos</h2>
-        <span class="tag">fn_ResumenVentasPorCliente</span>
-      </header>
-      <div class="tabla-wrap">
-        <table>
-          <thead><tr><th>Venta</th><th>Fecha</th><th>Equipo</th><th>Plan</th><th>Asesor · Tienda</th><th class="num">Total</th><th>Estado</th></tr></thead>
-          <tbody id="cli-compras"></tbody>
-        </table>
+        <article class="card">
+          <header class="card-h"><h2>Mis planes contratados</h2></header>
+          <div class="tabla-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Plan</th><th>Promoción</th><th>Inicio</th><th class="num">Mensual</th><th>Estado</th></tr></thead>
+              <tbody id="cli-contratos"></tbody>
+            </table>
+          </div>
+        </article>
       </div>
-    </article>
-
-    <div class="grid grid-2">
-      <article class="card">
-        <header class="card-h"><h2>Registrar un reclamo</h2></header>
-        <form id="form-reclamo" class="form">
-          <label>Motivo
-            <select name="motivo" required>
-              <option value="Facturacion">Facturación</option>
-              <option value="Señal / Cobertura">Señal / cobertura</option>
-              <option value="Internet / Fibra">Internet / fibra</option>
-              <option value="Equipo">Equipo</option>
-              <option value="Otro">Otro</option>
-            </select>
-          </label>
-          <label>Descripción
-            <textarea name="descripcion" rows="3" maxlength="500" required placeholder="Cuéntanos qué pasó"></textarea>
-          </label>
-          <button class="btn btn-primario" type="submit">Enviar reclamo</button>
-          <p class="nota">Se asigna al técnico disponible con menos reclamos abiertos.</p>
-        </form>
-      </article>
-
-      <article class="card">
-        <header class="card-h"><h2>Estado de mis reclamos</h2></header>
-        <div class="tabla-wrap">
-          <table>
-            <thead><tr><th>#</th><th>Fecha</th><th>Motivo</th><th>Técnico</th><th>Estado</th></tr></thead>
-            <tbody id="cli-reclamos"></tbody>
-          </table>
-        </div>
-      </article>
     </div>
 
-    <div class="grid grid-2">
+    <!-- Subtab: Pedidos y catálogo -->
+    <div class="subpanel" data-sub-panel="catalogo">
       <article class="card">
-        <header class="card-h"><h2>Equipos disponibles</h2></header>
+        <header class="card-h">
+          <h2>Mis compras y pedidos</h2>
+          <button class="btn btn-borde btn-sm" type="button" id="btn-abrir-pedido-2">+ Nuevo pedido</button>
+        </header>
         <div class="tabla-wrap">
           <table>
-            <thead><tr><th>Equipo</th><th class="num">Precio</th><th class="num">Stock</th></tr></thead>
-            <tbody id="cli-equipos"></tbody>
+            <thead><tr><th>#</th><th>Fecha</th><th>Equipo</th><th>Plan</th><th>Asesor · Tienda</th><th class="num">Total</th><th>Estado</th></tr></thead>
+            <tbody id="cli-compras"></tbody>
           </table>
         </div>
       </article>
-      <article class="card">
-        <header class="card-h"><h2>Planes y promociones</h2></header>
-        <div class="tabla-wrap">
-          <table>
-            <thead><tr><th>Plan</th><th class="num">Datos</th><th class="num">Tarifa</th><th>Promoción vigente</th></tr></thead>
-            <tbody id="cli-planes"></tbody>
-          </table>
-        </div>
-      </article>
+
+      <div class="grid grid-2">
+        <article class="card">
+          <header class="card-h"><h2>Equipos disponibles</h2></header>
+          <div class="tabla-wrap">
+            <table>
+              <thead><tr><th>Equipo</th><th class="num">Precio</th><th class="num">Stock</th></tr></thead>
+              <tbody id="cli-equipos"></tbody>
+            </table>
+          </div>
+        </article>
+        <article class="card">
+          <header class="card-h"><h2>Planes y promociones</h2></header>
+          <div class="tabla-wrap">
+            <table>
+              <thead><tr><th>Plan</th><th class="num">Datos</th><th class="num">Tarifa</th><th>Promoción</th></tr></thead>
+              <tbody id="cli-planes"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- Subtab: Reclamos -->
+    <div class="subpanel" data-sub-panel="reclamos">
+      <div class="grid grid-2">
+        <article class="card">
+          <header class="card-h"><h2>Registrar un reclamo</h2></header>
+          <form id="form-reclamo" class="form">
+            <label>Motivo
+              <select name="motivo" required>
+                <option value="Facturacion">Facturación</option>
+                <option value="Señal / Cobertura">Señal / cobertura</option>
+                <option value="Internet / Fibra">Internet / fibra</option>
+                <option value="Equipo">Equipo</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </label>
+            <label>Descripción
+              <textarea name="descripcion" rows="4" maxlength="500" required placeholder="Describe tu problema para asignarte un técnico"></textarea>
+            </label>
+            <button class="btn btn-primario" type="submit">Enviar reclamo</button>
+            <p class="nota">Se asignará automáticamente al técnico disponible con menor carga.</p>
+          </form>
+        </article>
+
+        <article class="card">
+          <header class="card-h"><h2>Mis reclamos</h2></header>
+          <div class="tabla-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Fecha</th><th>Motivo</th><th>Técnico</th><th>Estado</th></tr></thead>
+              <tbody id="cli-reclamos"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
     </div>
   </section>
 
-  <!-- =============================== VENTAS / TRABAJADOR =============================== -->
+  <!-- =============================== VENTAS =============================== -->
   <section id="panel-ventas" class="panel">
-    <p class="contexto">Estas operaciones se ejecutan con <code>EXECUTE AS USER = 'usr_ventas_demo'</code>, miembro de
-      <code>rol_ventas</code>: solo puede ejecutar los procedimientos de venta que tiene permitidos (GRANT EXECUTE).</p>
-
     <div class="grid grid-2">
       <article class="card">
-        <header class="card-h">
-          <h2>Registrar cliente</h2>
-          <span class="tag">usp_RegistrarCliente</span>
-        </header>
+        <header class="card-h"><h2>Registrar cliente</h2></header>
         <form id="form-cliente" class="form">
           <div class="fila-2">
             <label>DNI <input name="dni" inputmode="numeric" maxlength="8" pattern="\d{8}" required placeholder="8 dígitos" /></label>
@@ -183,10 +200,7 @@
       </article>
 
       <article class="card">
-        <header class="card-h">
-          <h2>Procesar venta y facturar</h2>
-          <span class="tag">usp_ProcesarVentaYFacturar</span>
-        </header>
+        <header class="card-h"><h2>Procesar venta y facturar</h2></header>
         <form id="form-venta" class="form">
           <div class="fila-2">
             <label>Cliente <select name="idCliente" data-lista="clientes" required></select></label>
@@ -200,17 +214,13 @@
           <label>N° de factura <input name="numeroFactura" maxlength="25" required /></label>
           <div class="total-estimado"><span>Total estimado</span><strong id="venta-total">S/ 0.00</strong></div>
           <button class="btn btn-primario" type="submit">Procesar venta</button>
-          <p class="nota">El trigger <code>trg_VENTAS_ControlarStock</code> valida y descuenta el stock automáticamente.</p>
         </form>
       </article>
     </div>
 
     <div class="grid grid-2">
       <article class="card">
-        <header class="card-h">
-          <h2>Activar contrato de plan</h2>
-          <span class="tag">usp_ActivarContratoYPromocion</span>
-        </header>
+        <header class="card-h"><h2>Activar contrato de plan</h2></header>
         <form id="form-contrato" class="form">
           <label>Cliente <select name="idCliente" data-lista="clientes" required></select></label>
           <div class="fila-2">
@@ -224,7 +234,7 @@
       <article class="card">
         <header class="card-h">
           <h2>Stock actual</h2>
-          <button class="btn btn-borde btn-sm" type="button" data-ir-rol="supervisor">Agregar / reponer en Supervisor</button>
+          <button class="btn btn-borde btn-sm" type="button" data-ir-rol="supervisor">Reponer en Supervisor</button>
         </header>
         <div class="tabla-wrap">
           <table>
@@ -248,23 +258,16 @@
 
   <!-- =============================== SOPORTE =============================== -->
   <section id="panel-soporte" class="panel">
-    <div class="barra">
+    <div class="barra-cliente">
       <label class="campo-inline">
-        <span>Ingresar como técnico</span>
+        <span>Técnico</span>
         <select id="sop-selector"></select>
       </label>
       <div id="sop-info" class="ficha"></div>
     </div>
 
-    <p class="contexto">La consulta <strong>no tiene WHERE</strong>: es <code>SELECT … FROM dbo.RECLAMOS</code> ejecutado como
-      <code>tec_N</code>. La política <code>seg.ReclamosPolicy</code> (Row-Level Security) filtra las filas y cada técnico
-      solo ve las suyas. Cada cambio de estado lo registra <code>trg_RECLAMOS_AuditarCambio</code>.</p>
-
     <article class="card">
-      <header class="card-h">
-        <h2>Reclamos asignados</h2>
-        <span class="tag">usp_CambiarEstadoReclamo</span>
-      </header>
+      <header class="card-h"><h2>Reclamos asignados</h2></header>
       <div class="tabla-wrap">
         <table>
           <thead><tr><th>#</th><th>Fecha</th><th>Cliente</th><th>Motivo</th><th>Descripción</th><th>Estado</th><th>Actualizar</th></tr></thead>
@@ -276,6 +279,13 @@
 
   <!-- =============================== SUPERVISOR =============================== -->
   <section id="panel-supervisor" class="panel">
+    <div id="sup-estado-bar" class="barra-cliente">
+      <div id="conexion" class="conexion" title="Estado de la conexión">
+        <span class="punto"></span><span class="txt">Verificando conexión…</span>
+      </div>
+      <button id="btn-reiniciar-demo" class="btn btn-borde btn-sm" type="button" hidden>Restaurar datos de prueba</button>
+    </div>
+
     <div id="sup-kpis" class="kpis"></div>
 
     <div class="grid grid-2">
@@ -329,10 +339,7 @@
     </div>
 
     <article class="card">
-      <header class="card-h">
-        <h2>Facturas pendientes</h2>
-        <span class="tag">IX_FACTURAS_EstadoPago_Incl</span>
-      </header>
+      <header class="card-h"><h2>Facturas pendientes</h2></header>
       <div class="tabla-wrap">
         <table>
           <thead><tr><th>Factura</th><th>Emisión</th><th>DNI</th><th>Cliente</th><th class="num">Monto</th><th class="num">Saldo</th></tr></thead>
@@ -342,10 +349,7 @@
     </article>
 
     <article class="card">
-      <header class="card-h">
-        <h2>Auditoría de reclamos</h2>
-        <span class="tag">AUDITORIA_RECLAMOS</span>
-      </header>
+      <header class="card-h"><h2>Auditoría de reclamos</h2></header>
       <div class="tabla-wrap">
         <table>
           <thead><tr><th>#</th><th>Reclamo</th><th>Estado</th><th>Técnico</th><th>Usuario SQL</th><th>Fecha</th></tr></thead>
@@ -359,26 +363,25 @@
         <h2>Pruebas de seguridad en vivo</h2>
         <span class="tag">RBAC · RLS · triggers</span>
       </header>
-      <p class="nota">Cada prueba corre dentro de una transacción que se revierte (ROLLBACK): no borra nada.</p>
       <div class="pruebas">
         <div class="prueba">
           <div>
             <strong>DELETE como rol_ventas</strong>
-            <p>usr_ventas_demo intenta borrar un cliente. Debe fallar con el error 229 (sin permiso DELETE).</p>
+            <p>Intenta borrar un cliente con el rol de ventas (esperado: error 229).</p>
           </div>
           <button class="btn btn-borde btn-sm" data-prueba="permiso-denegado" type="button">Ejecutar</button>
         </div>
         <div class="prueba">
           <div>
             <strong>Borrar cliente con historial</strong>
-            <p><code>trg_CLIENTES_BloquearBorrado</code> (INSTEAD OF DELETE) debe impedirlo con el error 52004.</p>
+            <p>Verifica el bloqueo de <code>trg_CLIENTES_BloquearBorrado</code> (error 52004).</p>
           </div>
           <button class="btn btn-borde btn-sm" data-prueba="trigger-borrado" type="button">Ejecutar</button>
         </div>
         <div class="prueba">
           <div>
             <strong>DENY en auditoría</strong>
-            <p>usr_lectura_demo puede leer el esquema dbo, pero tiene DENY SELECT sobre AUDITORIA_RECLAMOS.</p>
+            <p>Verifica que <code>usr_lectura_demo</code> no pueda leer <code>AUDITORIA_RECLAMOS</code>.</p>
           </div>
           <button class="btn btn-borde btn-sm" data-prueba="deny-auditoria" type="button">Ejecutar</button>
         </div>
@@ -389,8 +392,8 @@
           </div>
           <button class="btn btn-borde btn-sm" data-prueba="rls" type="button">Ejecutar</button>
         </div>
-        <label class="campo-inline prueba-cliente">
-          <span>Cliente para las pruebas de DELETE</span>
+        <label class="campo-inline">
+          <span>Cliente para pruebas de DELETE</span>
           <select id="prueba-cliente" data-lista="clientes"></select>
         </label>
       </div>
@@ -421,28 +424,25 @@
 </main>
 
 <footer class="pie">
-  ClaroBD · Proyecto Final de Base de Datos II · Escuela Profesional de Ingeniería de Sistemas e Informática · Universidad Nacional de Moquegua
+  ClaroBD · Ingeniería de Sistemas e Informática · Universidad Nacional de Moquegua
 </footer>
 
 <dialog id="dlg-pago">
   <form id="form-pago" class="form" method="dialog">
     <h2>Pagar factura <span id="pago-numero"></span></h2>
-    <p class="nota">Se ejecuta <code>usp_AplicarPagoFactura</code>. Si el saldo llega a 0, el trigger
-      <code>trg_PAGOS_ValidarYActualizar</code> marca la factura como PAGADA.</p>
     <input type="hidden" name="idFactura" />
     <label>Método de pago <select name="idMetodoPago" data-lista="metodos" required></select></label>
     <label>Monto (S/) <input name="monto" type="number" step="0.01" min="0.01" required /></label>
     <div class="acciones">
       <button class="btn btn-borde" type="button" id="pago-cancelar">Cancelar</button>
-      <button class="btn btn-primario" type="submit" value="ok">Pagar</button>
+      <button class="btn btn-primario" type="submit" value="ok">Confirmar pago</button>
     </div>
   </form>
 </dialog>
 
 <dialog id="dlg-pedido">
   <form id="form-pedido" class="form" method="dialog">
-    <h2>Hacer pedido</h2>
-    <p class="nota">Registra una venta/pedido para el cliente seleccionado usando <code>usp_ProcesarVentaYFacturar</code>.</p>
+    <h2>Nuevo pedido</h2>
     <label>Asesor <select name="idEmpleado" data-lista="empleados" required></select></label>
     <label>Equipo <select name="idEquipo" data-lista="equipos-opcional"></select></label>
     <div class="fila-2">

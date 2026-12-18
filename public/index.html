@@ -25,19 +25,19 @@
 
 <nav class="roles" aria-label="Paneles por rol">
   <button class="rol activo" data-rol="cliente">
-    <span class="rol-nombre">Cliente</span>
+    <span class="rol-nombre">Cliente · Pedidos y pagos</span>
     <span class="rol-bd">dbo · consultas y pagos</span>
   </button>
   <button class="rol" data-rol="ventas">
-    <span class="rol-nombre">Asesor de ventas</span>
+    <span class="rol-nombre">Trabajador · Ventas y stock</span>
     <span class="rol-bd">usr_ventas_demo · rol_ventas</span>
   </button>
   <button class="rol" data-rol="soporte">
-    <span class="rol-nombre">Técnico de soporte</span>
+    <span class="rol-nombre">Soporte · Reclamos</span>
     <span class="rol-bd">tec_N · rol_soporte + RLS</span>
   </button>
   <button class="rol" data-rol="supervisor">
-    <span class="rol-nombre">Supervisor</span>
+    <span class="rol-nombre">Supervisor · Control total</span>
     <span class="rol-bd">dbo · catálogo y auditoría</span>
   </button>
 </nav>
@@ -60,6 +60,9 @@
         <select id="cli-selector"></select>
       </label>
       <div id="cli-ficha" class="ficha"></div>
+      <div class="celda-acciones" style="margin-left:auto;">
+        <button id="btn-abrir-pedido" class="btn btn-primario btn-sm" type="button">Hacer pedido</button>
+      </div>
     </div>
 
     <div class="grid grid-2">
@@ -92,7 +95,7 @@
 
     <article class="card">
       <header class="card-h">
-        <h2>Mis compras</h2>
+        <h2>Mis compras y pedidos</h2>
         <span class="tag">fn_ResumenVentasPorCliente</span>
       </header>
       <div class="tabla-wrap">
@@ -157,7 +160,7 @@
     </div>
   </section>
 
-  <!-- =============================== VENTAS =============================== -->
+  <!-- =============================== VENTAS / TRABAJADOR =============================== -->
   <section id="panel-ventas" class="panel">
     <p class="contexto">Estas operaciones se ejecutan con <code>EXECUTE AS USER = 'usr_ventas_demo'</code>, miembro de
       <code>rol_ventas</code>: solo puede ejecutar los procedimientos de venta que tiene permitidos (GRANT EXECUTE).</p>
@@ -195,7 +198,7 @@
             <label>Promoción <select name="idPromocion" data-lista="promos"></select></label>
           </div>
           <label>N° de factura <input name="numeroFactura" maxlength="25" required /></label>
-          <div class="total-estimado">Total estimado: <strong id="venta-total">S/ 0.00</strong></div>
+          <div class="total-estimado"><span>Total estimado</span><strong id="venta-total">S/ 0.00</strong></div>
           <button class="btn btn-primario" type="submit">Procesar venta</button>
           <p class="nota">El trigger <code>trg_VENTAS_ControlarStock</code> valida y descuenta el stock automáticamente.</p>
         </form>
@@ -219,7 +222,10 @@
       </article>
 
       <article class="card">
-        <header class="card-h"><h2>Stock actual</h2></header>
+        <header class="card-h">
+          <h2>Stock actual</h2>
+          <button class="btn btn-borde btn-sm" type="button" data-ir-rol="supervisor">Agregar / reponer en Supervisor</button>
+        </header>
         <div class="tabla-wrap">
           <table>
             <thead><tr><th>#</th><th>Equipo</th><th class="num">Precio</th><th class="num">Stock</th></tr></thead>
@@ -429,6 +435,25 @@
     <div class="acciones">
       <button class="btn btn-borde" type="button" id="pago-cancelar">Cancelar</button>
       <button class="btn btn-primario" type="submit" value="ok">Pagar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-pedido">
+  <form id="form-pedido" class="form" method="dialog">
+    <h2>Hacer pedido</h2>
+    <p class="nota">Registra una venta/pedido para el cliente seleccionado usando <code>usp_ProcesarVentaYFacturar</code>.</p>
+    <label>Asesor <select name="idEmpleado" data-lista="empleados" required></select></label>
+    <label>Equipo <select name="idEquipo" data-lista="equipos-opcional"></select></label>
+    <div class="fila-2">
+      <label>Plan <select name="idPlan" data-lista="planes-opcional"></select></label>
+      <label>Promoción <select name="idPromocion" data-lista="promos"></select></label>
+    </div>
+    <label>N° de factura <input name="numeroFactura" maxlength="25" required /></label>
+    <div class="total-estimado"><span>Total estimado</span><strong id="pedido-total">S/ 0.00</strong></div>
+    <div class="acciones">
+      <button class="btn btn-borde" type="button" id="pedido-cancelar">Cancelar</button>
+      <button class="btn btn-primario" type="submit" value="ok">Confirmar pedido</button>
     </div>
   </form>
 </dialog>

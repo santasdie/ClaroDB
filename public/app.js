@@ -1,5 +1,6 @@
+
 // =========================================================================
-// ClaroBD Web - lógica de la interfaz
+// ClaroBD Web - lógica de la interfaz minimalista
 // =========================================================================
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
@@ -8,6 +9,7 @@ const estado = {
   modo: null,
   catalogos: null,
   rol: 'cliente',
+  subtab: 'resumen',
   idCliente: null,
   idTecnico: null
 };
@@ -19,7 +21,6 @@ const esc = (v) =>
 const soles = (n) =>
   'S/ ' + Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-// Las fechas se muestran tal como están guardadas en la BD (hora del servidor SQL)
 const fecha = (v, conHora = true) => {
   if (!v) return '-';
   const d = new Date(v);
@@ -74,7 +75,6 @@ const mostrarError = (e) =>
 
 const datosForm = (form) => Object.fromEntries(new FormData(form).entries());
 
-// Envía un formulario deshabilitando el botón mientras tanto
 function alEnviar(form, fn) {
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -93,19 +93,22 @@ function alEnviar(form, fn) {
 // ------------------------------------------------------------- conexión
 async function cargarEstado() {
   const c = $('#conexion');
+  const btnReset = $('#btn-reiniciar-demo');
   try {
     const e = await api('GET', '/api/estado');
     estado.modo = e.modo;
-    $('#aviso-demo').hidden = e.modo !== 'demo';
-    if (e.modo === 'demo') {
-      c.className = 'conexion demo';
-      $('.txt', c).textContent = 'Modo demo · datos en memoria';
-    } else if (e.conectado) {
-      c.className = 'conexion ok';
-      $('.txt', c).textContent = `SQL Server · ${e.baseDatos} @ ${e.servidor}`;
-    } else {
-      c.className = 'conexion mal';
-      $('.txt', c).textContent = 'Sin conexión a SQL Server';
+    if (btnReset) btnReset.hidden = e.modo !== 'demo';
+    if (c) {
+      if (e.modo === 'demo') {
+        c.className = 'conexion demo';
+        $('.txt', c).textContent = 'Entorno local en memoria (sin SQL Server en Railway)';
+      } else if (e.conectado) {
+        c.className = 'conexion ok';
+        $('.txt', c).textContent = `Conectado a SQL Server · ${e.baseDatos}`;
+      } else {
+        c.className = 'conexion mal';
+        $('.txt', c).textContent = 'Sin conexión a SQL Server';
+      }
     }
     const aviso = $('#aviso-error');
     aviso.hidden = !(e.modo === 'sql' && !e.conectado);
@@ -114,8 +117,10 @@ async function cargarEstado() {
     }
     return e.modo === 'demo' || e.conectado;
   } catch (_) {
-    c.className = 'conexion mal';
-    $('.txt', c).textContent = 'Servidor web no disponible';
+    if (c) {
+      c.className = 'conexion mal';
+      $('.txt', c).textContent = 'Servidor web no disponible';
+    }
     return false;
   }
 }
@@ -160,7 +165,6 @@ function llenarListas() {
   $$('form').forEach(filtrarPromos);
 
   const c = estado.catalogos;
-  // selector de cliente
   const selCli = $('#cli-selector');
   llenarSelect(selCli, opciones('clientes'));
   if (!estado.idCliente || !c.clientes.some((x) => x.IdCliente === estado.idCliente)) {
@@ -168,16 +172,14 @@ function llenarListas() {
   }
   if (estado.idCliente) selCli.value = String(estado.idCliente);
 
-  // selector de técnico
   const selTec = $('#sop-selector');
-  llenarSelect(selTec, c.tecnicos.map((t) => [t.IdTecnico, `tec_${t.IdTecnico} · ${t.Nombre} (${t.ZonaAsignada})`]));
+  llenarSelect(selTec, c.tecnicos.map((t) => [t.IdTecnico, `${t.Nombre} · ${t.ZonaAsignada}`]));
   if (!estado.idTecnico || !c.tecnicos.some((t) => t.IdTecnico === estado.idTecnico)) {
     estado.idTecnico = c.tecnicos.length ? c.tecnicos[c.tecnicos.length > 1 ? 1 : 0].IdTecnico : null;
   }
   if (estado.idTecnico) selTec.value = String(estado.idTecnico);
 }
 
-// Solo muestra promociones del plan elegido en el mismo formulario
 function filtrarPromos(form) {
   const plan = form.querySelector('[name=idPlan]');
   const promo = form.querySelector('[name=idPromocion]');
@@ -200,6 +202,12 @@ function actualizarTotalForm(form, outSel) {
   $(outSel).textContent = soles((eq ? eq.Precio : 0) + Math.round(precioPlan * 100) / 100);
 }
 
+function cambiarSubtab(sub) {
+  estado.subtab = sub;
+  $$('.subtab').forEach((b) => b.classList.toggle('activo', b.dataset.sub === sub));
+  $$('[data-sub-panel]').forEach((p) => p.classList.toggle('activo', p.dataset.subPanel === sub));
+}
+
 // ------------------------------------------------------------- panel CLIENTE
 async function cargarCliente() {
   const c = estado.catalogos;
@@ -214,14 +222,29 @@ async function cargarCliente() {
 
   if (!estado.idCliente) {
     $('#cli-ficha').innerHTML = '';
+    $('#cli-kpis').innerHTML = '';
     return;
   }
   const d = await api('GET', `/api/clientes/${estado.idCliente}`);
   const cl = d.cliente;
   $('#cli-ficha').innerHTML = `<span>DNI <b>${esc(cl.Dni)}</b></span><span>Celular <b>${esc(cl.NumeroCelular)}</b></span>
-    <span>Correo <b>${esc(cl.Correo || '-')}</b></span><span>Cliente desde <b>${fecha(cl.FechaRegistro, false)}</b></span>`;
+    <span>Correo <b>${esc(cl.Correo || '-')}</b></span>`;
 
-  $('#cli-facturas').innerHTML = filas(d.facturas, 6, (f) => `<tr>
+  const saldoTotal = d.facturas
+    .filter((f) => f.EstadoPago === 'PENDIENTE' || f.EstadoPago === 'VENCIDA')
+    .reduce((acc, f) => acc + Number(f.Saldo || 0), 0);
+  const planesActivos = d.contratos.filter((k) => k.Estado === 'ACTIVO').length;
+  const reclamosAbiertos = d.reclamos.filter((r) => r.Estado === 'ABIERTO' || r.Estado === 'EN_ATENCION').length;
+
+  const kpi = (t, v, s = '') => `<div class="kpi"><span>${t}</span><strong>${v}</strong>${s ? `<small>${s}</small>` : ''}</div>`;
+  $('#cli-kpis').innerHTML = [
+    kpi('Saldo pendiente', soles(saldoTotal), saldoTotal > 0 ? 'Tienes pagos por realizar' : 'Al día en tus pagos'),
+    kpi('Planes activos', planesActivos, `${d.contratos.length} registrados en total`),
+    kpi('Pedidos y compras', d.compras.length, 'Historial en Claro'),
+    kpi('Reclamos en curso', reclamosAbiertos, `${d.reclamos.length} totales`)
+  ].join('');
+
+  const filaFactura = (f) => `<tr>
     <td>${esc(f.NumeroFactura)}<span class="sub">${fecha(f.FechaEmision, false)}</span></td>
     <td>${esc(f.Origen)}</td>
     <td class="num">${soles(f.MontoTotal)}</td>
@@ -229,15 +252,28 @@ async function cargarCliente() {
     <td>${badge(f.EstadoPago)}</td>
     <td>${f.EstadoPago === 'PENDIENTE' || f.EstadoPago === 'VENCIDA'
       ? `<button class="btn btn-primario btn-sm" data-pagar="${f.IdFactura}" data-numero="${esc(f.NumeroFactura)}" data-saldo="${f.Saldo}">Pagar</button>`
-      : ''}</td></tr>`, 'Sin facturas');
+      : ''}</td></tr>`;
+
+  $('#cli-facturas').innerHTML = filas(d.facturas, 6, filaFactura, 'Sin facturas');
+  $('#cli-facturas-resumen').innerHTML = filas(d.facturas.slice(0, 4), 4, (f) => `<tr>
+    <td>${esc(f.NumeroFactura)}<span class="sub">${fecha(f.FechaEmision, false)}</span></td>
+    <td class="num">${soles(f.Saldo)}</td>
+    <td>${badge(f.EstadoPago)}</td>
+    <td>${f.EstadoPago === 'PENDIENTE' || f.EstadoPago === 'VENCIDA'
+      ? `<button class="btn btn-primario btn-sm" data-pagar="${f.IdFactura}" data-numero="${esc(f.NumeroFactura)}" data-saldo="${f.Saldo}">Pagar</button>`
+      : ''}</td></tr>`, 'Sin facturas recientes');
 
   $('#cli-contratos').innerHTML = filas(d.contratos, 6, (k) => `<tr>
     <td>${k.IdContrato}</td><td>${esc(k.NombrePlan)}</td><td>${esc(k.NombrePromocion || '-')}</td>
     <td>${fecha(k.FechaInicio, false)}</td><td class="num">${soles(k.PrecioMensual)}</td><td>${badge(k.Estado)}</td></tr>`, 'Sin contratos');
 
+  $('#cli-contratos-resumen').innerHTML = filas(d.contratos.slice(0, 4), 3, (k) => `<tr>
+    <td>${esc(k.NombrePlan)}<span class="sub">${esc(k.NombrePromocion || 'Tarifa regular')}</span></td>
+    <td class="num">${soles(k.PrecioMensual)}</td><td>${badge(k.Estado)}</td></tr>`, 'Sin planes activos');
+
   $('#cli-compras').innerHTML = filas(d.compras, 7, (v) => `<tr>
     <td>${v.IdVenta}</td><td>${fecha(v.FechaVenta)}</td><td>${esc(v.Equipo)}</td><td>${esc(v.PlanContratado)}</td>
-    <td>${esc(v.Asesor)}<span class="sub">${esc(v.Tienda)}</span></td><td class="num">${soles(v.TotalVenta)}</td><td>${badge(v.Estado)}</td></tr>`, 'Sin compras');
+    <td>${esc(v.Asesor)}<span class="sub">${esc(v.Tienda)}</span></td><td class="num">${soles(v.TotalVenta)}</td><td>${badge(v.Estado)}</td></tr>`, 'Sin compras ni pedidos');
 
   $('#cli-reclamos').innerHTML = filas(d.reclamos, 5, (r) => `<tr>
     <td>${r.IdReclamo}</td><td>${fecha(r.FechaReclamo)}</td>
@@ -268,8 +304,7 @@ async function cargarSoporte() {
   }
   try {
     const d = await api('GET', `/api/soporte/${estado.idTecnico}/reclamos`);
-    $('#sop-info').innerHTML = `<span>Usuario BD <b>${esc(d.usuarioBD)}</b></span>
-      <span>RLS: ves <b>${d.reclamos.length}</b> de <b>${d.totalEnTabla}</b> reclamos de la tabla</span>`;
+    $('#sop-info').innerHTML = `<span>Asignados: <b>${d.reclamos.length}</b> de <b>${d.totalEnTabla}</b> reclamos</span>`;
     tbody.innerHTML = filas(d.reclamos, 7, (r) => `<tr>
       <td>${r.IdReclamo}</td><td>${fecha(r.FechaReclamo)}</td><td>${esc(r.Cliente)}</td><td>${esc(r.Motivo)}</td>
       <td class="desc">${esc(r.Descripcion)}</td><td>${badge(r.Estado)}</td>
@@ -294,10 +329,10 @@ async function cargarSupervisor() {
   $('#sup-kpis').innerHTML = [
     kpi('Total vendido', soles(k.TotalVendido), `Cobrado: ${soles(k.TotalCobrado)}`),
     kpi('Clientes', k.Clientes, `${k.ContratosActivos} contratos activos`),
-    kpi('Equipos en catálogo', k.Equipos, `${k.UnidadesStock} unidades en stock`),
+    kpi('Equipos', k.Equipos, `${k.UnidadesStock} en stock`),
     kpi('Facturas', `${k.FacturasPagadas} pagadas`, `${k.FacturasPendientes} pendientes`),
-    kpi('Reclamos abiertos', k.ReclamosAbiertos, 'ABIERTO + EN_ATENCION'),
-    kpi('Cambios auditados', k.CambiosAuditados, 'AUDITORIA_RECLAMOS')
+    kpi('Reclamos abiertos', k.ReclamosAbiertos, 'En atención'),
+    kpi('Auditoría', k.CambiosAuditados, 'Cambios registrados')
   ].join('');
 
   $('#sup-equipos').innerHTML = filas(c.equipos, 5, (e) => `<tr>
@@ -319,7 +354,7 @@ async function cargarSupervisor() {
     <td>${a.IdTecnicoAnterior === a.IdTecnicoNuevo ? tec(a.IdTecnicoNuevo) : `${tec(a.IdTecnicoAnterior)} → ${tec(a.IdTecnicoNuevo)}`}</td>
     <td><code>${esc(a.UsuarioSQL)}</code></td><td>${fecha(a.FechaCambio)}</td></tr>`, 'Aún no hay cambios auditados');
 
-  $('#sup-info').textContent = `${d.info.BaseDatos} · RECOVERY ${d.info.ModeloRecuperacion} · ${d.info.Edicion || ''}`;
+  $('#sup-info').textContent = `${d.info.BaseDatos} · RECOVERY ${d.info.ModeloRecuperacion}`;
   $('#sup-archivos').innerHTML = filas(d.archivos, 4, (a) => `<tr>
     <td><b>${esc(a.Filegroup)}</b></td><td>${esc(a.Archivo)}<span class="sub">${esc(a.Ruta)}</span></td>
     <td class="num">${Number(a.TamanoMB).toFixed(1)}</td><td>${badge(a.Estado === 'ONLINE' ? 'ACTIVO' : a.Estado)}</td></tr>`);
@@ -349,9 +384,23 @@ function cambiarRol(rol, { historial = true } = {}) {
 }
 
 // ------------------------------------------------------------- eventos
+async function abrirModalPedido() {
+  try {
+    const sig = await api('GET', '/api/ventas/siguiente-factura');
+    const f = $('#form-pedido');
+    f.numeroFactura.value = sig.numeroFactura;
+    actualizarTotalForm(f, '#pedido-total');
+    $('#dlg-pedido').showModal();
+  } catch (e) {
+    mostrarError(e);
+  }
+}
+
 function registrarEventos() {
   $$('.rol').forEach((b) => b.addEventListener('click', () => cambiarRol(b.dataset.rol)));
   $$('[data-ir-rol]').forEach((b) => b.addEventListener('click', () => cambiarRol(b.dataset.irRol)));
+  $$('.subtab').forEach((b) => b.addEventListener('click', () => cambiarSubtab(b.dataset.sub)));
+  $$('[data-ir-sub]').forEach((b) => b.addEventListener('click', () => cambiarSubtab(b.dataset.irSub)));
 
   $('#cli-selector').addEventListener('change', (e) => {
     estado.idCliente = Number(e.target.value);
@@ -362,22 +411,14 @@ function registrarEventos() {
     refrescar({ catalogos: false });
   });
 
-  // filtros de promociones y total estimado
   $$('form').forEach((f) => {
     const plan = f.querySelector('[name=idPlan]');
     if (plan) plan.addEventListener('change', () => filtrarPromos(f));
   });
   $('#form-venta').addEventListener('change', () => actualizarTotalForm($('#form-venta'), '#venta-total'));
 
-  // ---- cliente
-  alEnviar($('#form-reclamo'), async (d, form) => {
-    const r = await api('POST', '/api/reclamos', { ...d, idCliente: estado.idCliente });
-    form.reset();
-    toast(`Reclamo #${r.IdReclamo} registrado y asignado a ${r.Tecnico || 'nadie'} (tec_${r.IdTecnico}).`);
-    await refrescar();
-  });
-
-  $('#cli-facturas').addEventListener('click', (e) => {
+  // ---- cliente: pagar factura (delegado en todo el panel para Resumen y Facturas)
+  $('#panel-cliente').addEventListener('click', (e) => {
     const b = e.target.closest('[data-pagar]');
     if (!b) return;
     const f = $('#form-pago');
@@ -391,28 +432,27 @@ function registrarEventos() {
   alEnviar($('#form-pago'), async (d) => {
     const r = await api('POST', '/api/pagos', d);
     $('#dlg-pago').close();
-    toast(`Pago aplicado. Saldo restante ${soles(r.SaldoRestante)} · factura ${r.EstadoFactura}.`);
+    toast(`Pago aplicado. Saldo restante ${soles(r.SaldoRestante)} · ${r.EstadoFactura}.`);
     await refrescar();
   });
 
-  // modal de pedido rápido del cliente
-  $('#btn-abrir-pedido').addEventListener('click', async () => {
-    try {
-      const sig = await api('GET', '/api/ventas/siguiente-factura');
-      const f = $('#form-pedido');
-      f.numeroFactura.value = sig.numeroFactura;
-      actualizarTotalForm(f, '#pedido-total');
-      $('#dlg-pedido').showModal();
-    } catch (e) {
-      mostrarError(e);
-    }
-  });
+  // ---- cliente: pedido rápido
+  $('#btn-abrir-pedido').addEventListener('click', abrirModalPedido);
+  $('#btn-abrir-pedido-2').addEventListener('click', abrirModalPedido);
   $('#pedido-cancelar').addEventListener('click', () => $('#dlg-pedido').close());
   $('#form-pedido').addEventListener('change', () => actualizarTotalForm($('#form-pedido'), '#pedido-total'));
   alEnviar($('#form-pedido'), async (d) => {
     const r = await api('POST', '/api/ventas', { ...d, idCliente: estado.idCliente });
     $('#dlg-pedido').close();
-    toast(`Pedido #${r.IdVenta} registrado · factura #${r.IdFactura} por ${soles(r.Total)}.`);
+    toast(`Pedido #${r.IdVenta} registrado por ${soles(r.Total)}.`);
+    await refrescar();
+  });
+
+  // ---- cliente: reclamo
+  alEnviar($('#form-reclamo'), async (d, form) => {
+    const r = await api('POST', '/api/reclamos', { ...d, idCliente: estado.idCliente });
+    form.reset();
+    toast(`Reclamo #${r.IdReclamo} registrado y asignado a ${r.Tecnico || 'soporte'}.`);
     await refrescar();
   });
 
@@ -421,17 +461,17 @@ function registrarEventos() {
     const r = await api('POST', '/api/clientes', d);
     form.reset();
     estado.idCliente = r.IdCliente;
-    toast(`${r.Mensaje} ID ${r.IdCliente} (ejecutado como ${r.EjecutadoComo}).`);
+    toast(`${r.Mensaje} (ID ${r.IdCliente}).`);
     await refrescar();
   });
   alEnviar($('#form-venta'), async (d) => {
     const r = await api('POST', '/api/ventas', d);
-    toast(`Venta #${r.IdVenta} registrada · factura #${r.IdFactura} por ${soles(r.Total)} (como ${r.EjecutadoComo}).`);
+    toast(`Venta #${r.IdVenta} registrada · factura #${r.IdFactura} por ${soles(r.Total)}.`);
     await refrescar();
   });
   alEnviar($('#form-contrato'), async (d) => {
     const r = await api('POST', '/api/contratos', d);
-    toast(`Contrato #${r.IdContrato} activado · ${soles(r.PrecioMensual)} al mes (como ${r.EjecutadoComo}).`);
+    toast(`Contrato #${r.IdContrato} activado · ${soles(r.PrecioMensual)} / mes.`);
     await refrescar();
   });
 
@@ -444,7 +484,7 @@ function registrarEventos() {
     b.disabled = true;
     try {
       const r = await api('POST', `/api/soporte/reclamos/${id}/estado`, { idTecnico: estado.idTecnico, estado: nuevo });
-      toast(`Reclamo #${id} → ${r.EstadoActual} (como ${r.EjecutadoComo}). Cambio auditado.`);
+      toast(`Reclamo #${id} actualizado a ${r.EstadoActual}.`);
       await refrescar({ catalogos: false });
     } catch (err) {
       mostrarError(err);
@@ -491,18 +531,13 @@ function registrarEventos() {
         out.hidden = false;
         if (tipo === 'rls') {
           out.innerHTML =
-            `<span class="ok">SELECT COUNT(*) FROM dbo.RECLAMOS  -- misma consulta, distinto usuario</span>\n\n` +
+            `<span class="ok">SELECT COUNT(*) FROM dbo.RECLAMOS</span>\n\n` +
             r.filas.map((f) => `${esc(f.Usuario).padEnd(20)} ${esc(f.Rol).padEnd(16)} → ${f.Visibles} fila(s)`).join('\n');
         } else {
-          const explicacion = {
-            229: 'Permiso denegado: ese usuario/rol no tiene permiso para esta operación.',
-            52004: 'El trigger trg_CLIENTES_BloquearBorrado impidió borrar un cliente con historial.'
-          }[r.ErrorNum];
           out.innerHTML =
             `Usuario: ${esc(r.Usuario)}\n` +
             (r.Bloqueado
-              ? `<span class="ok">✔ BLOQUEADO</span> · error ${esc(r.ErrorNum)}\n` +
-                (explicacion ? `${esc(explicacion)}\nMensaje de SQL Server: ` : '') + esc(r.Mensaje)
+              ? `<span class="ok">✔ BLOQUEADO</span> · error ${esc(r.ErrorNum)}\n${esc(r.Mensaje)}`
               : `<span class="mal">✘ No se bloqueó</span>\n${esc(r.Mensaje)}`);
         }
       } catch (err) {
@@ -516,7 +551,7 @@ function registrarEventos() {
   $('#btn-reiniciar-demo').addEventListener('click', async () => {
     try {
       await api('POST', '/api/demo/reiniciar');
-      toast('Datos de ejemplo restaurados.');
+      toast('Datos de prueba restaurados.');
       await refrescar();
     } catch (e) {
       mostrarError(e);
@@ -533,7 +568,6 @@ function registrarEventos() {
   if (CARGADORES[rolInicial]) cambiarRol(rolInicial, { historial: false });
   let ok = await cargarEstado();
   if (ok) await refrescar();
-  // revisa la conexión cada 30 s y recarga los datos si se recuperó
   setInterval(async () => {
     const antes = ok;
     ok = await cargarEstado();

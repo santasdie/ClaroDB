@@ -1,3 +1,4 @@
+
 // =========================================================================
 // ClaroBD Web - Login unificado, roles separados y validaciones estrictas
 // =========================================================================
@@ -22,13 +23,23 @@ const estado = {
 };
 
 // ------------------------------------------------------------- utilidades y validaciones
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const soles = (n) => 'S/ ' + Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = (v) =>
+  String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+const soles = (n) =>
+  'S/ ' + Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 const fecha = (v, conHora = true) => {
   if (!v) return '-';
   const d = new Date(v);
   if (isNaN(d)) return esc(v);
-  return d.toLocaleString('es-PE', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric', ...(conHora ? { hour: '2-digit', minute: '2-digit' } : {}) });
+  return d.toLocaleString('es-PE', {
+    timeZone: 'UTC',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    ...(conHora ? { hour: '2-digit', minute: '2-digit' } : {})
+  });
 };
 
 const CLASE_ESTADO = {
@@ -48,7 +59,12 @@ const vacio = (cols, txt = 'Sin registros') => `<tr><td class="vacio" colspan="$
 const filas = (lista, cols, fn, txtVacio) => (lista && lista.length ? lista.map(fn).join('') : vacio(cols, txtVacio));
 
 function getSpecsEquipo(eq) {
-  return estado.specsEquipos[String(eq.IdEquipo)] || estado.specsEquipos[`${eq.Marca} ${eq.Modelo}`.toLowerCase()] || eq.Descripcion || 'Garantía Claro 12 meses · Equipo liberado';
+  return (
+    estado.specsEquipos[String(eq.IdEquipo)] ||
+    estado.specsEquipos[`${eq.Marca} ${eq.Modelo}`.toLowerCase()] ||
+    eq.Descripcion ||
+    'Garantía Claro 12 meses · Equipo liberado'
+  );
 }
 function guardarSpecsEquipo(id, marca, modelo, specs) {
   const txt = String(specs || '').trim();
@@ -78,6 +94,7 @@ function soloDigitos(input, max) {
 let temporizadorToast;
 function toast(msg, { error = false, detalle = '' } = {}) {
   const t = $('#toast');
+  if (!t) return;
   t.innerHTML = esc(msg) + (detalle ? `<small>${esc(detalle)}</small>` : '');
   t.className = 'visible' + (error ? ' error' : '');
   clearTimeout(temporizadorToast);
@@ -85,11 +102,17 @@ function toast(msg, { error = false, detalle = '' } = {}) {
 }
 
 async function api(metodo, url, cuerpo) {
-  const r = await fetch(url, { method: metodo, headers: cuerpo ? { 'Content-Type': 'application/json' } : {}, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+  const r = await fetch(url, {
+    method: metodo,
+    headers: cuerpo ? { 'Content-Type': 'application/json' } : {},
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined
+  });
   const datos = await r.json().catch(() => ({}));
   if (!r.ok) {
     const e = new Error(datos.error || `Error ${r.status}`);
-    e.detalle = datos.detalle; e.codigo = datos.codigo; e.status = r.status;
+    e.detalle = datos.detalle;
+    e.codigo = datos.codigo;
+    e.status = r.status;
     throw e;
   }
   return datos;
@@ -104,7 +127,11 @@ function descargarCSV(nombre, filasCsv) {
   const csv = [headers.map(escapar).join(','), ...filasCsv.map((r) => headers.map((h) => escapar(r[h])).join(','))].join('\n');
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = url; a.download = `${nombre}.csv`; a.click(); URL.revokeObjectURL(url);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${nombre}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
   toast(`CSV "${nombre}.csv" descargado.`);
 }
 
@@ -116,7 +143,11 @@ function actualizarVistaSesion() {
   if (!logueado) return;
 
   const { rol, usuario } = estado.sesion;
-  const etiquetas = { cliente: 'Portal del cliente', ventas: 'Panel de trabajador', supervisor: 'Panel de supervisor' };
+  const etiquetas = {
+    cliente: 'Portal del cliente',
+    ventas: 'Panel de trabajador',
+    supervisor: 'Panel de supervisor'
+  };
   $('#topbar-rol-label').textContent = etiquetas[rol] || 'Portal';
   $('#topbar-usuario').textContent = usuario || rol;
 
@@ -177,19 +208,27 @@ function opciones(tipo) {
   const c = estado.catalogos;
   if (!c) return [];
   switch (tipo) {
-    case 'clientes': return c.clientes.map((x) => [x.IdCliente, `${x.Nombres} (${x.Dni})`]);
-    case 'empleados': return c.empleados.map((x) => [x.IdEmpleado, `${x.NombreCompleto} · ${x.NombreTienda}`]);
-    case 'equipos-opcional': return [['', '— Sin equipo —'], ...c.equipos.map((x) => [x.IdEquipo, `${x.Marca} ${x.Modelo} · ${soles(x.Precio)} · stock ${x.Stock}`, x.Stock <= 0])];
-    case 'planes-opcional': return [['', '— Sin plan —'], ...c.planes.map((x) => [x.IdPlan, `${x.NombrePlan} · ${soles(x.PrecioPlan)}`])];
-    case 'metodos': return c.metodosPago.map((x) => [x.IdMetodoPago, x.Banco ? `${x.TipoPago} · ${x.Banco}` : x.TipoPago]);
-    case 'promos': return [['', '— Sin promoción —'], ...c.promociones.filter((p) => p.Vigente).map((p) => [p.IdPromocion, `${p.NombrePromocion} (-${Number(p.Descuento)}%)`, false, p.IdPlan])];
+    case 'clientes':
+      return c.clientes.map((x) => [x.IdCliente, `${x.Nombres} (${x.Dni})`]);
+    case 'empleados':
+      return c.empleados.map((x) => [x.IdEmpleado, `${x.NombreCompleto} · ${x.NombreTienda}`]);
+    case 'equipos-opcional':
+      return [['', '— Sin equipo —'], ...c.equipos.map((x) => [x.IdEquipo, `${x.Marca} ${x.Modelo} · ${soles(x.Precio)} · stock ${x.Stock}`, x.Stock <= 0])];
+    case 'planes-opcional':
+      return [['', '— Sin plan —'], ...c.planes.map((x) => [x.IdPlan, `${x.NombrePlan} · ${soles(x.PrecioPlan)}`])];
+    case 'metodos':
+      return c.metodosPago.map((x) => [x.IdMetodoPago, x.Banco ? `${x.TipoPago} · ${x.Banco}` : x.TipoPago]);
+    case 'promos':
+      return [['', '— Sin promoción —'], ...c.promociones.filter((p) => p.Vigente).map((p) => [p.IdPromocion, `${p.NombrePromocion} (-${Number(p.Descuento)}%)`, false, p.IdPlan])];
   }
   return [];
 }
 
 function llenarSelect(sel, lista) {
   const actual = sel.value;
-  sel.innerHTML = lista.map(([v, txt, deshab, idPlan]) => `<option value="${esc(v)}"${deshab ? ' disabled' : ''}${idPlan != null ? ` data-plan="${esc(idPlan)}"` : ''}>${esc(txt)}</option>`).join('');
+  sel.innerHTML = lista
+    .map(([v, txt, deshab, idPlan]) => `<option value="${esc(v)}"${deshab ? ' disabled' : ''}${idPlan != null ? ` data-plan="${esc(idPlan)}"` : ''}>${esc(txt)}</option>`)
+    .join('');
   if (actual && [...sel.options].some((o) => o.value === actual && !o.disabled)) sel.value = actual;
 }
 
@@ -224,9 +263,10 @@ function pintarTiendaCliente() {
     return !q || `${e.Marca} ${e.Modelo} ${getSpecsEquipo(e)}`.toLowerCase().includes(q);
   });
   cont.innerHTML = lista.length
-    ? lista.map((e) => {
-        const agotado = Number(e.Stock) <= 0;
-        return `<article class="producto-card">
+    ? lista
+        .map((e) => {
+          const agotado = Number(e.Stock) <= 0;
+          return `<article class="producto-card">
           <div class="producto-top"><span class="producto-marca">${esc(e.Marca)}</span>${badgeStock(e.Stock)}</div>
           <h3>${esc(e.Modelo)}</h3>
           <p class="producto-specs">${esc(getSpecsEquipo(e))}</p>
@@ -235,7 +275,8 @@ function pintarTiendaCliente() {
             <button class="btn btn-primario btn-sm" type="button" data-comprar-equipo="${e.IdEquipo}" ${agotado ? 'disabled' : ''}>${agotado ? 'Agotado' : 'Comprar ahora'}</button>
           </div>
         </article>`;
-      }).join('')
+        })
+        .join('')
     : '<p class="nota">No hay equipos que coincidan con tu filtro.</p>';
 }
 
@@ -324,7 +365,7 @@ async function cargarSupervisor() {
 async function refrescar() {
   if (!estado.sesion) return;
   try {
-    await cargarCatalogos();
+    if (!estado.catalogos) await cargarCatalogos();
     if (estado.sesion.rol === 'cliente') await cargarCliente();
     if (estado.sesion.rol === 'ventas') await cargarTrabajador();
     if (estado.sesion.rol === 'supervisor') await cargarSupervisor();
@@ -335,11 +376,9 @@ async function refrescar() {
 
 // ------------------------------------------------------------- eventos y validaciones
 function registrarEventos() {
-  // Bloquear letras en todos los campos de DNI y Celular
   $$('input[name="dni"]').forEach((i) => soloDigitos(i, 8));
   $$('input[name="numeroCelular"]').forEach((i) => soloDigitos(i, 9));
 
-  // Tabs login unificado
   $$('.login-tab').forEach((b) => b.addEventListener('click', () => seleccionarTabLogin(b.dataset.loginRol)));
   $('#btn-ir-registro').addEventListener('click', () => {
     $('#form-login-unificado').hidden = true;
@@ -362,32 +401,47 @@ function registrarEventos() {
     }
   });
 
-  // Submit Login
+  // Submit Login (tolerante si /api/catalogos tarda o falla)
   $('#form-login-unificado').addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    const f = ev.target;
+    const f = ev.currentTarget;
+    const btn = f.querySelector('[type="submit"]');
     limpiarErrores(f);
-    if (!estado.catalogos) await cargarCatalogos();
+
+    if (!estado.catalogos) {
+      try {
+        await cargarCatalogos();
+      } catch (err) {
+        toast('No se pudo cargar el catálogo desde el servidor.', { error: true, detalle: err.message });
+      }
+    }
 
     if (estado.rolLoginTab === 'cliente') {
-      const dni = f.dni.value.trim();
+      const dni = (f.dni?.value || '').trim();
       if (!/^\d{8}$/.test(dni)) {
         setError(f, 'dni', 'El DNI debe tener exactamente 8 números (sin letras).');
         return;
       }
-      const encontrado = estado.catalogos.clientes.find((c) => String(c.Dni).trim() === dni);
+      const clientes = estado.catalogos?.clientes || [];
+      const encontrado = clientes.find((c) => String(c.Dni).trim() === dni);
       if (!encontrado) {
-        setError(f, 'dni', 'No existe un cliente registrado con este DNI.');
+        setError(
+          f,
+          'dni',
+          clientes.length
+            ? 'No existe un cliente registrado con este DNI.'
+            : 'No hay clientes cargados; revisa la conexión del servidor.'
+        );
         return;
       }
       estado.sesion = { rol: 'cliente', usuario: encontrado.Nombres, idCliente: Number(encontrado.IdCliente) };
     } else {
-      const usuario = f.usuario.value.trim();
-      const clave = f.clave.value.trim();
+      const usuario = (f.usuario?.value || '').trim();
+      const clave = (f.clave?.value || '').trim();
       if (!usuario) { setError(f, 'usuario', 'Ingresa tu usuario.'); return; }
       if (!clave) { setError(f, 'clave', 'Ingresa tu contraseña.'); return; }
       const esperado = CREDS_DEMO[estado.rolLoginTab];
-      if (usuario !== esperado.usuario || clave !== esperado.clave) {
+      if (!esperado || usuario !== esperado.usuario || clave !== esperado.clave) {
         setError(f, 'clave', 'Credenciales incorrectas para este perfil.');
         return;
       }
@@ -395,14 +449,20 @@ function registrarEventos() {
     }
 
     localStorage.setItem('clarobd_sesion', JSON.stringify(estado.sesion));
-    actualizarVistaSesion();
-    await refrescar();
+    if (btn) btn.disabled = true;
+    try {
+      actualizarVistaSesion();
+      await refrescar();
+      toast(`Sesión iniciada como ${estado.sesion.usuario}.`);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   });
 
   // Submit Registro Cliente
   $('#form-registro-unificado').addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    const f = ev.target;
+    const f = ev.currentTarget;
     limpiarErrores(f);
     const d = datosForm(f);
     let ok = true;
@@ -420,22 +480,28 @@ function registrarEventos() {
       actualizarVistaSesion();
       toast('Cuenta creada correctamente.');
       await refrescar();
-    } catch (e) { mostrarError(e); }
+    } catch (e) {
+      mostrarError(e);
+    }
   });
 
   $('#btn-cerrar-sesion').addEventListener('click', cerrarSesion);
 
   // Subtabs cliente y trabajador
-  $$('.subtab[data-sub]').forEach((b) => b.addEventListener('click', () => {
-    $$('.subtab[data-sub]').forEach((x) => x.classList.toggle('activo', x === b));
-    $$('[data-sub-panel]').forEach((p) => p.classList.toggle('activo', p.dataset.subPanel === b.dataset.sub));
-  }));
+  $$('.subtab[data-sub]').forEach((b) =>
+    b.addEventListener('click', () => {
+      $$('.subtab[data-sub]').forEach((x) => x.classList.toggle('activo', x === b));
+      $$('[data-sub-panel]').forEach((p) => p.classList.toggle('activo', p.dataset.subPanel === b.dataset.sub));
+    })
+  );
   $$('[data-ir-sub]').forEach((b) => b.addEventListener('click', () => $(`.subtab[data-sub="${b.dataset.irSub}"]`)?.click()));
 
-  $$('.subtab[data-sub-trab]').forEach((b) => b.addEventListener('click', () => {
-    $$('.subtab[data-sub-trab]').forEach((x) => x.classList.toggle('activo', x === b));
-    $$('[data-trab-panel]').forEach((p) => p.classList.toggle('activo', p.dataset.trabPanel === b.dataset.subTrab));
-  }));
+  $$('.subtab[data-sub-trab]').forEach((b) =>
+    b.addEventListener('click', () => {
+      $$('.subtab[data-sub-trab]').forEach((x) => x.classList.toggle('activo', x === b));
+      $$('[data-trab-panel]').forEach((p) => p.classList.toggle('activo', p.dataset.trabPanel === b.dataset.subTrab));
+    })
+  );
 
   // Tienda cliente
   $('#tienda-buscar').addEventListener('input', pintarTiendaCliente);
@@ -443,12 +509,16 @@ function registrarEventos() {
   $('#cli-equipos-grid').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-comprar-equipo]');
     if (!b) return;
-    const sig = await api('GET', '/api/ventas/siguiente-factura');
-    const f = $('#form-pedido');
-    f.numeroFactura.value = sig.numeroFactura;
-    f.idEquipo.value = b.dataset.comprarEquipo;
-    actualizarTotalForm(f, '#pedido-total');
-    $('#dlg-pedido').showModal();
+    try {
+      const sig = await api('GET', '/api/ventas/siguiente-factura');
+      const f = $('#form-pedido');
+      f.numeroFactura.value = sig.numeroFactura;
+      f.idEquipo.value = b.dataset.comprarEquipo;
+      actualizarTotalForm(f, '#pedido-total');
+      $('#dlg-pedido').showModal();
+    } catch (err) {
+      mostrarError(err);
+    }
   });
 
   // Pedido y pago
@@ -467,7 +537,9 @@ function registrarEventos() {
       $('#comp-fecha').textContent = new Date().toLocaleString('es-PE');
       $('#comp-detalle').innerHTML = `<div class="comp-fila"><span>Venta</span><strong>#${r.IdVenta}</strong></div><div class="comp-fila"><span>Factura</span><strong>${esc(d.numeroFactura)}</strong></div><div class="comp-fila comp-total"><span>Total</span><strong>${soles(r.Total)}</strong></div>`;
       $('#dlg-comprobante').showModal();
-    } catch (e) { mostrarError(e); }
+    } catch (e) {
+      mostrarError(e);
+    }
   });
   $('#comp-cerrar').addEventListener('click', () => $('#dlg-comprobante').close());
   $('#comp-imprimir').addEventListener('click', () => window.print());
@@ -489,13 +561,15 @@ function registrarEventos() {
       $('#dlg-pago').close();
       toast('Pago aplicado.');
       await refrescar();
-    } catch (e) { mostrarError(e); }
+    } catch (e) {
+      mostrarError(e);
+    }
   });
 
   // Trabajador: agregar dispositivo con validaciones
   $('#form-equipo-ventas').addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    const f = ev.target;
+    const f = ev.currentTarget;
     limpiarErrores(f);
     const d = datosForm(f);
     let ok = true;
@@ -507,12 +581,14 @@ function registrarEventos() {
 
     try {
       const { specs, ...payload } = d;
-      const r = await api('POST', '/api/equipos', payload);
+      const r = await api('POST', '/api/equipos', { ...payload, descripcion: specs });
       guardarSpecsEquipo(r.IdEquipo, d.marca, d.modelo, specs);
       f.reset();
       toast(`Dispositivo #${r.IdEquipo} agregado.`);
       await refrescar();
-    } catch (e) { mostrarError(e); }
+    } catch (e) {
+      mostrarError(e);
+    }
   });
 
   $('#ven-equipos').addEventListener('click', async (e) => {
@@ -525,13 +601,15 @@ function registrarEventos() {
       const r = await api('POST', `/api/equipos/${id}/stock`, { cantidad });
       toast(`Stock actualizado a ${r.Stock}.`);
       await refrescar();
-    } catch (err) { mostrarError(err); }
+    } catch (err) {
+      mostrarError(err);
+    }
   });
 
   // Trabajador: registrar cliente con validaciones
   $('#form-cliente').addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    const f = ev.target;
+    const f = ev.currentTarget;
     limpiarErrores(f);
     const d = datosForm(f);
     let ok = true;
@@ -545,20 +623,27 @@ function registrarEventos() {
       f.reset();
       toast(`Cliente registrado (ID ${r.IdCliente}).`);
       await refrescar();
-    } catch (e) { mostrarError(e); }
+    } catch (e) {
+      mostrarError(e);
+    }
   });
 
   $('#form-venta').addEventListener('change', () => actualizarTotalForm($('#form-venta'), '#venta-total'));
   $('#form-venta').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     try {
-      const r = await api('POST', '/api/ventas', datosForm(ev.target));
+      const r = await api('POST', '/api/ventas', datosForm(ev.currentTarget));
       toast(`Venta #${r.IdVenta} registrada.`);
       await refrescar();
-    } catch (e) { mostrarError(e); }
+    } catch (e) {
+      mostrarError(e);
+    }
   });
 
-  $('#sop-selector').addEventListener('change', (e) => { estado.idTecnico = Number(e.target.value); refrescar(); });
+  $('#sop-selector').addEventListener('change', (e) => {
+    estado.idTecnico = Number(e.target.value);
+    refrescar();
+  });
   $('#sop-reclamos').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-guardar-reclamo]');
     if (!b) return;
@@ -567,32 +652,55 @@ function registrarEventos() {
       await api('POST', `/api/soporte/reclamos/${id}/estado`, { idTecnico: estado.idTecnico, estado: $(`[data-estado-de="${id}"]`).value });
       toast(`Reclamo #${id} actualizado.`);
       await refrescar();
-    } catch (err) { mostrarError(err); }
+    } catch (err) {
+      mostrarError(err);
+    }
   });
 
   // Supervisor
   $('#toggle-modo-tecnico').addEventListener('change', (e) => document.body.classList.toggle('ocultar-tecnico', !e.target.checked));
-  $$('[data-export-csv]').forEach((b) => b.addEventListener('click', () => {
-    const t = b.dataset.exportCsv;
-    if (t === 'ventas') descargarCSV('clarobd_ventas', estado.ventasCache);
-    if (t === 'pendientes') descargarCSV('clarobd_pendientes', estado.datosSupervisor?.facturasPendientes || []);
-    if (t === 'auditoria') descargarCSV('clarobd_auditoria', estado.datosSupervisor?.auditoria || []);
-  }));
-  $$('[data-backup]').forEach((b) => b.addEventListener('click', () => {
-    const tipo = b.dataset.backup;
-    const reg = { tipo, archivo: `ClaroBD_${tipo}_${Date.now()}.bak`, tamanoMB: tipo === 'FULL' ? 18.4 : 3.2, estado: 'SIMULADO', fecha: new Date().toISOString() };
-    estado.backups = [reg, ...estado.backups].slice(0, 10);
-    localStorage.setItem('clarobd_backups', JSON.stringify(estado.backups));
-    toast(`Respaldo ${tipo} registrado.`);
-    cargarSupervisor();
-  }));
+  $$('[data-export-csv]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const t = b.dataset.exportCsv;
+      if (t === 'ventas') descargarCSV('clarobd_ventas', estado.ventasCache);
+      if (t === 'pendientes') descargarCSV('clarobd_pendientes', estado.datosSupervisor?.facturasPendientes || []);
+      if (t === 'auditoria') descargarCSV('clarobd_auditoria', estado.datosSupervisor?.auditoria || []);
+    })
+  );
+  $$('[data-backup]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const tipo = b.dataset.backup;
+      const reg = { tipo, archivo: `ClaroBD_${tipo}_${Date.now()}.bak`, tamanoMB: tipo === 'FULL' ? 18.4 : 3.2, estado: 'SIMULADO', fecha: new Date().toISOString() };
+      estado.backups = [reg, ...estado.backups].slice(0, 10);
+      localStorage.setItem('clarobd_backups', JSON.stringify(estado.backups));
+      toast(`Respaldo ${tipo} registrado.`);
+      cargarSupervisor();
+    })
+  );
+
+  $('#btn-reiniciar-demo')?.addEventListener('click', async () => {
+    try {
+      await api('POST', '/api/demo/reiniciar');
+      estado.backups = [];
+      localStorage.removeItem('clarobd_backups');
+      toast('Datos de prueba restaurados.');
+      await refrescar();
+    } catch (e) {
+      mostrarError(e);
+    }
+  });
 }
 
 // ------------------------------------------------------------- inicio
 (async function iniciar() {
   registrarEventos();
-  await cargarEstado();
-  await cargarCatalogos();
+  seleccionarTabLogin(estado.rolLoginTab);
   actualizarVistaSesion();
+  await cargarEstado();
+  try {
+    await cargarCatalogos();
+  } catch (e) {
+    console.warn('Catálogo inicial no disponible:', e.message);
+  }
   if (estado.sesion) await refrescar();
 })();

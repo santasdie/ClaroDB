@@ -153,8 +153,14 @@ function actualizarVistaSesion() {
   const logueado = Boolean(estado.sesion);
   const vistaLogin = $('#vista-login');
   const appShell = $('#app-shell');
-  if (vistaLogin) vistaLogin.hidden = logueado;
-  if (appShell) appShell.hidden = !logueado;
+  if (vistaLogin) {
+    vistaLogin.hidden = logueado;
+    vistaLogin.style.display = logueado ? 'none' : '';
+  }
+  if (appShell) {
+    appShell.hidden = !logueado;
+    appShell.style.display = logueado ? 'block' : 'none';
+  }
   if (!logueado) return;
 
   const etiquetas = {

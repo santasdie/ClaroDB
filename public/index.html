@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -107,8 +106,6 @@
       </div>
     </div>
   </header>
-
-  <div id="aviso-error" class="aviso aviso-error no-print" hidden></div>
 
   <main>
     <!-- =============================== CLIENTE =============================== -->
@@ -269,7 +266,6 @@
         <button class="subtab" type="button" data-sub-trab="soporte">Reclamos asignados</button>
       </div>
 
-      <!-- Trabajador: Equipos y stock -->
       <div class="subpanel activo" data-trab-panel="stock">
         <div class="grid grid-2">
           <article class="card">
@@ -323,7 +319,6 @@
         </article>
       </div>
 
-      <!-- Trabajador: Ventas y clientes -->
       <div class="subpanel" data-trab-panel="ventas">
         <div class="grid grid-2">
           <article class="card">
@@ -390,7 +385,6 @@
         </article>
       </div>
 
-      <!-- Trabajador: Reclamos (soporte) -->
       <div class="subpanel" data-trab-panel="soporte">
         <div class="barra-cliente">
           <div class="cli-perfil">
@@ -477,25 +471,6 @@
           </table>
         </div>
       </article>
-
-      <article class="card">
-        <header class="card-h"><h2>Pruebas de seguridad y reglas de negocio</h2></header>
-        <div class="pruebas">
-          <div class="prueba">
-            <div><strong>DELETE como rol_ventas</strong><p>Intenta borrar un cliente con el rol de ventas.</p></div>
-            <button class="btn btn-borde btn-sm" data-prueba="permiso-denegado" type="button">Ejecutar</button>
-          </div>
-          <div class="prueba">
-            <div><strong>Row-Level Security</strong><p>Cuenta cuántos reclamos ve cada usuario.</p></div>
-            <button class="btn btn-borde btn-sm" data-prueba="rls" type="button">Ejecutar</button>
-          </div>
-          <label class="campo-inline">
-            <span>Cliente de prueba</span>
-            <select id="prueba-cliente" data-lista="clientes"></select>
-          </label>
-        </div>
-        <div id="prueba-resultado" class="resultado" hidden></div>
-      </article>
     </section>
   </main>
 
@@ -504,7 +479,7 @@
   </footer>
 </div>
 
-<!-- Modal: Pagar factura -->
+<!-- Modales -->
 <dialog id="dlg-pago">
   <form id="form-pago" class="form" method="dialog" novalidate>
     <h2>Pagar factura <span id="pago-numero"></span></h2>
@@ -518,7 +493,6 @@
   </form>
 </dialog>
 
-<!-- Modal: Nuevo pedido -->
 <dialog id="dlg-pedido">
   <form id="form-pedido" class="form" method="dialog" novalidate>
     <h2>Nuevo pedido</h2>
@@ -537,7 +511,6 @@
   </form>
 </dialog>
 
-<!-- Modal: Comprobante -->
 <dialog id="dlg-comprobante">
   <div class="comprobante">
     <div class="comprobante-h">

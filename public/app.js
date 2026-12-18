@@ -189,6 +189,17 @@ function filtrarPromos(form) {
   if (promo.selectedOptions[0] && promo.selectedOptions[0].disabled) promo.value = '';
 }
 
+function actualizarTotalForm(form, outSel) {
+  filtrarPromos(form);
+  const c = estado.catalogos;
+  if (!c) return;
+  const eq = c.equipos.find((x) => String(x.IdEquipo) === form.idEquipo.value);
+  const pl = c.planes.find((x) => String(x.IdPlan) === form.idPlan.value);
+  const pr = c.promociones.find((x) => String(x.IdPromocion) === form.idPromocion.value && x.Vigente);
+  const precioPlan = pl ? pl.PrecioPlan * (1 - (pr ? Number(pr.Descuento) : 0) / 100) : 0;
+  $(outSel).textContent = soles((eq ? eq.Precio : 0) + Math.round(precioPlan * 100) / 100);
+}
+
 // ------------------------------------------------------------- panel CLIENTE
 async function cargarCliente() {
   const c = estado.catalogos;
@@ -245,18 +256,7 @@ async function cargarVentas() {
     <td>${v.IdVenta}</td><td>${fecha(v.FechaVenta)}</td><td>${esc(v.Cliente)}</td><td>${esc(v.Equipo)}</td><td>${esc(v.PlanNombre)}</td>
     <td>${esc(v.Asesor)}</td><td>${esc(v.NumeroFactura || '-')}${v.EstadoPago ? '<br>' + badge(v.EstadoPago) : ''}</td>
     <td class="num">${soles(v.TotalVenta)}</td></tr>`);
-  calcularTotalVenta();
-}
-
-function calcularTotalVenta() {
-  const f = $('#form-venta');
-  const c = estado.catalogos;
-  if (!c) return;
-  const eq = c.equipos.find((x) => String(x.IdEquipo) === f.idEquipo.value);
-  const pl = c.planes.find((x) => String(x.IdPlan) === f.idPlan.value);
-  const pr = c.promociones.find((x) => String(x.IdPromocion) === f.idPromocion.value && x.Vigente);
-  const precioPlan = pl ? pl.PrecioPlan * (1 - (pr ? Number(pr.Descuento) : 0) / 100) : 0;
-  $('#venta-total').textContent = soles((eq ? eq.Precio : 0) + Math.round(precioPlan * 100) / 100);
+  actualizarTotalForm($('#form-venta'), '#venta-total');
 }
 
 // ------------------------------------------------------------- panel SOPORTE
@@ -351,6 +351,7 @@ function cambiarRol(rol, { historial = true } = {}) {
 // ------------------------------------------------------------- eventos
 function registrarEventos() {
   $$('.rol').forEach((b) => b.addEventListener('click', () => cambiarRol(b.dataset.rol)));
+  $$('[data-ir-rol]').forEach((b) => b.addEventListener('click', () => cambiarRol(b.dataset.irRol)));
 
   $('#cli-selector').addEventListener('change', (e) => {
     estado.idCliente = Number(e.target.value);
@@ -366,7 +367,7 @@ function registrarEventos() {
     const plan = f.querySelector('[name=idPlan]');
     if (plan) plan.addEventListener('change', () => filtrarPromos(f));
   });
-  $('#form-venta').addEventListener('change', calcularTotalVenta);
+  $('#form-venta').addEventListener('change', () => actualizarTotalForm($('#form-venta'), '#venta-total'));
 
   // ---- cliente
   alEnviar($('#form-reclamo'), async (d, form) => {
@@ -391,6 +392,27 @@ function registrarEventos() {
     const r = await api('POST', '/api/pagos', d);
     $('#dlg-pago').close();
     toast(`Pago aplicado. Saldo restante ${soles(r.SaldoRestante)} · factura ${r.EstadoFactura}.`);
+    await refrescar();
+  });
+
+  // modal de pedido rápido del cliente
+  $('#btn-abrir-pedido').addEventListener('click', async () => {
+    try {
+      const sig = await api('GET', '/api/ventas/siguiente-factura');
+      const f = $('#form-pedido');
+      f.numeroFactura.value = sig.numeroFactura;
+      actualizarTotalForm(f, '#pedido-total');
+      $('#dlg-pedido').showModal();
+    } catch (e) {
+      mostrarError(e);
+    }
+  });
+  $('#pedido-cancelar').addEventListener('click', () => $('#dlg-pedido').close());
+  $('#form-pedido').addEventListener('change', () => actualizarTotalForm($('#form-pedido'), '#pedido-total'));
+  alEnviar($('#form-pedido'), async (d) => {
+    const r = await api('POST', '/api/ventas', { ...d, idCliente: estado.idCliente });
+    $('#dlg-pedido').close();
+    toast(`Pedido #${r.IdVenta} registrado · factura #${r.IdFactura} por ${soles(r.Total)}.`);
     await refrescar();
   });
 
